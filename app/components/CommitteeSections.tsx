@@ -4,6 +4,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
+import Link from "next/link";
 import { useRef, type CSSProperties } from "react";
 
 import styles from "./CommitteeSections.module.css";
@@ -541,7 +542,7 @@ function CommitteeSection({
           </h2>
           <p className={styles.description}>{description}</p>
           <Button asChild className="mt-6">
-            <a href={`/theme#${id}`}>See topic details</a>
+            <Link href={`/theme#${id}`}>See topic details</Link>
           </Button>
         </div>
       </div>

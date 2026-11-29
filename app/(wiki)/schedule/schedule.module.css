@@ -1,0 +1,59 @@
+.month .timeline {
+  list-style: none;
+  margin: 24px 0 0 5px;
+  padding: 0;
+  border-left: 1px solid var(--page-border);
+}
+
+.month .event {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0 0 28px 24px;
+  font-family: inherit;
+  line-height: 1.6;
+}
+
+.event::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-un);
+}
+
+.month .event:last-child {
+  padding-bottom: 0;
+}
+
+.date {
+  padding-top: 2px;
+  color: var(--page-muted);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+.eventTitle {
+  display: block;
+  font-weight: 600;
+}
+
+.event .note {
+  margin: 6px 0 0;
+  color: var(--page-muted);
+  font-size: var(--text-caption);
+  line-height: 1.7;
+}
+
+@media (max-width: 480px) {
+  .month .event {
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 10px;
+    padding-left: 18px;
+  }
+}

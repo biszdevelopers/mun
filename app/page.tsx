@@ -27,18 +27,18 @@ export default function Home() {
       <HomeLoadingOverlay />
       <HeroScroll
         theme={
-          <Suspense fallback={null}>
+          <Suspense fallback={<span hidden data-page-loading="true" />}>
             <HomeTheme />
           </Suspense>
         }
         theme_description={
-          <Suspense fallback={null}>
+          <Suspense fallback={<span hidden data-page-loading="true" />}>
             <HomeThemeDescription />
           </Suspense>
         }
       >
         <section className={styles.hero}>
-          <Suspense fallback={null}>
+          <Suspense fallback={<span hidden data-page-loading="true" />}>
             <HomeContent />
           </Suspense>
           <div className={styles.scrollCue}>

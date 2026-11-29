@@ -87,6 +87,11 @@ body:has([data-page-theme="light"]) {
     color: var(--color-white);
   }
 
+  html[data-app-loading="true"] [data-page-reveal],
+  [data-page-layout="wiki"][data-page-loading="true"] [data-page-reveal] {
+    visibility: hidden;
+  }
+
   h1,
   h2,
   h3,

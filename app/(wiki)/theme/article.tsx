@@ -38,7 +38,7 @@ export default function Article() {
       <div className={styles.committees}>
         <section id="ga" className={styles.committee}>
           <h3>GA</h3>
-          <p className="text-muted-foreground">
+          <p>
             The <strong>General Assembly</strong> brings all UN member states together to debate global challenges and develop shared solutions.
           </p>
           <ol>
@@ -54,7 +54,7 @@ export default function Article() {
         </section>
         <section id="hrc" className={styles.committee}>
           <h3>HRC</h3>
-          <p className="text-muted-foreground">
+          <p>
             The <strong>Human Rights Council</strong> promotes and protects human rights worldwide, addressing violations and advancing dignity for all.
           </p>
           <ol>
@@ -70,7 +70,7 @@ export default function Article() {
         </section>
         <section id="ecosoc" className={styles.committee}>
           <h3>ECOSOC</h3>
-          <p className="text-muted-foreground">
+          <p>
             The <strong>Economic and Social Council</strong> coordinates international cooperation on economic, social, and sustainable development challenges.
           </p>
           <ol>
@@ -86,7 +86,7 @@ export default function Article() {
         </section>
         <section id="disec" className={styles.committee}>
           <h3>DISEC</h3>
-          <p className="text-muted-foreground">
+          <p>
             The <strong>Disarmament and International Security Committee</strong> examines disarmament and threats to international security, working to reduce risks and strengthen peace.
           </p>
           <ol>
@@ -102,7 +102,7 @@ export default function Article() {
         </section>
         <section id="security-council" className={styles.committee}>
           <h3>Security Council</h3>
-          <p className="text-muted-foreground">
+          <p>
             The <strong>United Nations Security Council</strong> holds primary responsibility for maintaining international peace and security and responding to conflicts.
           </p>
           <ol>

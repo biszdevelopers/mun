@@ -1,17 +1,28 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { usePageLoading } from "../components/PageLoadingProvider";
+import { observePageReadiness } from "../lib/page-readiness";
 import styles from "./article.module.css";
 import WikiTopbar from "./WikiTopbar";
 
 type Heading = { id: string; title: string; level: number };
+type Outline = { pathname: string; headings: Heading[] };
 
 export default function WikiShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const contentRef = useRef<HTMLDivElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
   const [title, setTitle] = useState("Wiki");
-  const [headings, setHeadings] = useState<Heading[]>([]);
+  const [outline, setOutline] = useState<Outline | null>(null);
+  const [readyPathname, setReadyPathname] = useState<string | null>(null);
+  const { beginLoading } = usePageLoading();
 
   useEffect(() => {
     const content = contentRef.current;
@@ -43,7 +54,7 @@ export default function WikiShell({ children }: { children: ReactNode }) {
           return { id, title, level: Number(heading.tagName.slice(1)) };
         },
       );
-      setHeadings(outline);
+      setOutline({ pathname, headings: outline });
     }
     updateOutline();
     const observer = new MutationObserver(updateOutline);
@@ -55,28 +66,54 @@ export default function WikiShell({ children }: { children: ReactNode }) {
     return () => observer.disconnect();
   }, [pathname]);
 
+  useEffect(() => {
+    const finish = beginLoading();
+    const stop = observePageReadiness(shellRef.current!, () => {
+      setReadyPathname(pathname);
+      finish();
+    });
+    return () => {
+      stop();
+      finish();
+    };
+  }, [beginLoading, pathname]);
+
+  const isPageLoading = readyPathname !== pathname || outline?.pathname !== pathname;
+
   return (
-    <div className={styles.wiki} data-page-layout="wiki">
+    <div
+      ref={shellRef}
+      className={styles.wiki}
+      data-page-layout="wiki"
+      data-page-loading={isPageLoading ? "true" : undefined}
+      aria-busy={isPageLoading}
+    >
       <a className={styles.skip} href="#article-content">
         Skip to content
       </a>
       <WikiTopbar />
-      <div className={styles.grid}>
+      <div className={styles.grid} data-page-reveal>
         <aside className={styles.outline}>
           <div className={styles.sectionLabel}>Contents</div>
           <nav aria-label="Table of contents">
-            {headings.map((heading) => (
+            {outline?.headings.map((heading) => (
               <a
                 key={heading.id}
                 href={`#${heading.id}`}
-                className={heading.level === 3 ? styles.subheading : undefined}
+                className={
+                  heading.level === 3 ? styles.subheading : undefined
+                }
               >
                 {heading.title}
               </a>
             ))}
           </nav>
         </aside>
-        <main id="article-content" className={styles.main}>
+        <main
+          id="article-content"
+          className={styles.main}
+          data-page-content
+        >
           <div ref={contentRef}>{children}</div>
         </main>
       </div>

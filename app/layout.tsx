@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import ThemeProvider from "./components/ThemeProvider";
 import NavigationLoadingBar from "./components/NavigationLoadingBar";
+import PageLoadingProvider from "./components/PageLoadingProvider";
 
 const geologica = localFont({
   src: [
@@ -46,13 +47,18 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
+      data-app-loading="true"
       className={`${geologica.className} ${notoSerif.variable}`}
     >
       <body>
-        <Suspense fallback={null}>
-          <NavigationLoadingBar />
-        </Suspense>
-        <ThemeProvider>{children}</ThemeProvider>
+        <PageLoadingProvider>
+          <Suspense fallback={null}>
+            <NavigationLoadingBar />
+          </Suspense>
+          <ThemeProvider>
+            <div data-page-viewport>{children}</div>
+          </ThemeProvider>
+        </PageLoadingProvider>
       </body>
     </html>
   );

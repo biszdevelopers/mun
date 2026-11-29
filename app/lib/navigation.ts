@@ -8,7 +8,7 @@ export const footerNavigation: { title: string; links: NavigationLink[] }[] = [
     title: "Conference",
     links: [
       { label: "Theme Details", href: "/theme" },
-      { label: "Committee Topics", href: "/topics" },
+      { label: "Committee Topics", href: "/theme#committee-topics" },
       { label: "Transportation", href: "/transportation" },
       { label: "Schedule", href: "/schedule" },
       { label: "About BISZMUN", href: "/about" },

@@ -47,6 +47,7 @@ export default function HomeLoadingOverlay() {
 
   return (
     <LoadingOverlay
+      isLoading={!assetsReady}
       className={`${styles.loading}${assetsReady ? ` ${styles.imagesReady}` : ""}`}
     />
   );

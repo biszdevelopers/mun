@@ -1,3 +1,4 @@
+import Link from "next/link";
 import styles from "./BottomBar.module.css";
 import FooterMenu from "./FooterMenu";
 import ThemeSelect from "./ThemeSelect";
@@ -6,7 +7,7 @@ import { footerNavigation } from "../lib/navigation";
 export default function BottomBar() {
   return (
     <footer className={styles.bottomBar}>
-      <div className={styles.brand}>
+      <Link href="/" className={styles.brand} aria-label="BISZMUN 2027 home">
         <span
           className={styles.logo}
           role="img"
@@ -16,7 +17,7 @@ export default function BottomBar() {
           BISZ<span className={styles.mun}>MUN</span>
         </h2>
         <span className={styles.year}>2027</span>
-      </div>
+      </Link>
       <div className={styles.columns}>
         {footerNavigation.map(({ title, links }) => (
           <div key={title} className={styles.column}>

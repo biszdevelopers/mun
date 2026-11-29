@@ -18,11 +18,12 @@ export function LoadingGlobe() {
   );
 }
 
-export default function LoadingOverlay({ className }: { className?: string }) {
+export default function LoadingOverlay({ className, isLoading }: { className?: string; isLoading?: boolean }) {
   return (
     <div
       className={className ? `${styles.overlay} ${className}` : styles.overlay}
       role="status"
+      data-page-loading={isLoading ? "true" : undefined}
     >
       <LoadingGlobe />
     </div>

@@ -1,0 +1,14 @@
+.address {
+  margin-bottom: 24px;
+  font-style: normal;
+  line-height: 1.8;
+}
+
+.map {
+  display: block;
+  width: 100%;
+  height: clamp(320px, 55vw, 450px);
+  border: 1px solid var(--page-border);
+  border-radius: 6px;
+  margin-bottom: 24px;
+}

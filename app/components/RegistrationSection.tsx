@@ -1,4 +1,5 @@
 import { Button } from "./ui/button";
+import Link from "next/link";
 import styles from "./RegistrationSection.module.css";
 
 export default function RegistrationSection() {
@@ -17,7 +18,7 @@ export default function RegistrationSection() {
           in BISZMUN 2027 and find the information you need to register.
         </p>
         <Button asChild className="mt-6">
-          <a href="/registration">Registration details</a>
+          <Link href="/registration">Registration details</Link>
         </Button>
       </div>
     </section>

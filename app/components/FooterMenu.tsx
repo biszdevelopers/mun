@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 
 import styles from "./FooterMenu.module.css";
@@ -21,7 +22,7 @@ export default function FooterMenu({ title, links }: FooterMenuProps) {
       <ul className={styles.links}>
         {links.map(({ label, href, external }) => (
           <li key={label}>
-            <a
+            <Link
               href={href}
               target={external ? "_blank" : undefined}
               rel={external ? "noopener noreferrer" : undefined}
@@ -36,7 +37,7 @@ export default function FooterMenu({ title, links }: FooterMenuProps) {
                   aria-hidden="true"
                 />
               )}
-            </a>
+            </Link>
           </li>
         ))}
       </ul>

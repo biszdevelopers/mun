@@ -3,6 +3,7 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import styles from "../page.module.css";
@@ -72,7 +73,7 @@ function CTATheme({
         asChild
         className="mt-6 bg-white text-primary hover:bg-white/90 focus-visible:outline-white"
       >
-        <a href="/theme">See theme details</a>
+        <Link href="/theme">See theme details</Link>
       </Button>
     </div>
   );
@@ -401,7 +402,7 @@ export default function HeroScroll({
             asChild
             className="mt-6 bg-black text-white hover:bg-black/90 focus-visible:outline-black"
           >
-            <a href="/about">More About Us</a>
+            <Link href="/about">More About Us</Link>
           </Button>
         </div>
         <div ref={collage} className={styles.collage} aria-hidden="true">

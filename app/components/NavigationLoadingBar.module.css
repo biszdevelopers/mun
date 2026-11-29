@@ -1,0 +1,32 @@
+.bar {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 3px;
+  z-index: 2147483647;
+  pointer-events: none;
+  background: var(--color-un);
+  transform-origin: left;
+  transform: scaleX(0.03);
+}
+
+/* Starts at the first HTML paint, before the client bundle hydrates. */
+.bar[data-state="loading"] {
+  animation: progress 20s linear forwards;
+}
+
+.bar[data-state="finishing"] {
+  transition: transform 220ms ease-out;
+}
+
+.bar[data-state="idle"] {
+  visibility: hidden;
+}
+
+@keyframes progress {
+  0% { transform: scaleX(0.03); }
+  4% { transform: scaleX(0.22); }
+  12% { transform: scaleX(0.42); }
+  30% { transform: scaleX(0.65); }
+  60% { transform: scaleX(0.82); }
+  100% { transform: scaleX(0.94); }
+}
