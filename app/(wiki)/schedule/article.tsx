@@ -12,8 +12,18 @@ const months = [
     id: "november-2026",
     title: "November 2026",
     entries: [
-      { date: "2026-11-30", label: "Nov 30", title: "Form 1 opens", href: "/registration" },
-      { date: "2026-11-30", label: "Nov 30", title: "Chair applications open", href: "/registration" },
+      {
+        date: "2026-11-30",
+        label: "Nov 30",
+        title: "Form 1 opens",
+        href: "/registration",
+      },
+      {
+        date: "2026-11-30",
+        label: "Nov 30",
+        title: "Chair applications open",
+        href: "/registration",
+      },
     ],
   },
   {
@@ -36,7 +46,12 @@ const months = [
     id: "january-2027",
     title: "January 2027",
     entries: [
-      { date: "2027-01-04", label: "Jan 4", title: "Form 2 is open", href: "/registration" },
+      {
+        date: "2027-01-04",
+        label: "Jan 4",
+        title: "Form 2 is open",
+        href: "/registration",
+      },
       { date: "2027-01-11", label: "Jan 11", title: "Form 2 due" },
       { date: "2027-01-15", label: "Jan 15", title: "Payments due" },
     ],
@@ -47,7 +62,11 @@ export default function Article() {
   return (
     <WikiArticle metadata={articleMetadata}>
       {months.map((month) => (
-        <section key={month.id} className={styles.month} aria-labelledby={month.id}>
+        <section
+          key={month.id}
+          className={styles.month}
+          aria-labelledby={month.id}
+        >
           <h2 id={month.id}>{month.title}</h2>
           <Timeline entries={month.entries} />
         </section>

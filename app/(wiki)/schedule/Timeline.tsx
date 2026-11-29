@@ -9,7 +9,11 @@ export type TimelineEntry = {
   note?: string;
 };
 
-export default function Timeline({ entries }: { entries: readonly TimelineEntry[] }) {
+export default function Timeline({
+  entries,
+}: {
+  entries: readonly TimelineEntry[];
+}) {
   return (
     <ol className={styles.timeline}>
       {entries.map((entry) => (
@@ -19,7 +23,11 @@ export default function Timeline({ entries }: { entries: readonly TimelineEntry[
           </time>
           <div>
             <strong className={styles.eventTitle}>
-              {entry.href ? <Link href={entry.href}>{entry.title}</Link> : entry.title}
+              {entry.href ? (
+                <Link href={entry.href}>{entry.title}</Link>
+              ) : (
+                entry.title
+              )}
             </strong>
             {entry.note && <p className={styles.note}>{entry.note}</p>}
           </div>

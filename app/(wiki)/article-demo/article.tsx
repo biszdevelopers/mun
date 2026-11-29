@@ -33,15 +33,15 @@ export default function Article() {
       <p>
         Start from another wiki page and follow the demo link without a full
         browser reload. The top bar should remain in progress while the remote
-        images are fetched. The complete page should appear immediately when
-        the bar reaches the end, with no separate gallery or outline reveal.
+        images are fetched. The complete page should appear immediately when the
+        bar reaches the end, with no separate gallery or outline reveal.
       </p>
 
       <h2>Remote asset behavior</h2>
       <p>
-        The images come from assets.bisz.dev. Cached responses still get a short,
-        visible progress transition. Failed requests settle without leaving the
-        page stuck behind the loading bar.
+        The images come from assets.bisz.dev. Cached responses still get a
+        short, visible progress transition. Failed requests settle without
+        leaving the page stuck behind the loading bar.
       </p>
     </WikiArticle>
   );

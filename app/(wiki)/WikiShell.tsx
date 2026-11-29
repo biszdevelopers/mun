@@ -1,12 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePageLoading } from "../components/PageLoadingProvider";
 import { observePageReadiness } from "../lib/page-readiness";
 import styles from "./article.module.css";
@@ -78,7 +73,8 @@ export default function WikiShell({ children }: { children: ReactNode }) {
     };
   }, [beginLoading, pathname]);
 
-  const isPageLoading = readyPathname !== pathname || outline?.pathname !== pathname;
+  const isPageLoading =
+    readyPathname !== pathname || outline?.pathname !== pathname;
 
   return (
     <div
@@ -100,20 +96,14 @@ export default function WikiShell({ children }: { children: ReactNode }) {
               <a
                 key={heading.id}
                 href={`#${heading.id}`}
-                className={
-                  heading.level === 3 ? styles.subheading : undefined
-                }
+                className={heading.level === 3 ? styles.subheading : undefined}
               >
                 {heading.title}
               </a>
             ))}
           </nav>
         </aside>
-        <main
-          id="article-content"
-          className={styles.main}
-          data-page-content
-        >
+        <main id="article-content" className={styles.main} data-page-content>
           <div ref={contentRef}>{children}</div>
         </main>
       </div>

@@ -207,6 +207,7 @@
 .prose img {
   max-width: 100%;
   height: auto;
+  border-radius: 6px;
 }
 .prose hr {
   border: 0;

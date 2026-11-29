@@ -24,8 +24,10 @@ export default function Article() {
     <WikiArticle metadata={articleMetadata}>
       <h2 id="address">Address</h2>
       <p className={styles.address}>
-        BASIS International School Shenzhen<br />
-        No.198, Yanshan Road,<br />
+        BASIS International School Shenzhen
+        <br />
+        No.198, Yanshan Road,
+        <br />
         Nanshan District, Shenzhen, Guangdong, China
       </p>
       <iframe
@@ -38,7 +40,13 @@ export default function Article() {
         allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin"
       />
-      <p>Other information regarding <strong>residence, transportation methods, and other essential information</strong> are still being drafted. Please check back later for updates.</p>
+      <p>
+        Other information regarding{" "}
+        <strong>
+          residence, transportation methods, and other essential information
+        </strong>{" "}
+        are still being drafted. Please check back later for updates.
+      </p>
     </WikiArticle>
   );
 }
