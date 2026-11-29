@@ -27,6 +27,7 @@
 }
 
 .committee {
+  scroll-margin-top: 30px;
   padding: 20px 24px;
   border: 1px solid var(--page-border);
   border-radius: 6px;
@@ -34,6 +35,13 @@
 
 .committee h3 {
   margin: 0 0 12px;
+}
+
+.committee .committeeDescription {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--page-muted);
+  margin-bottom: 16px;
 }
 
 .committee ol {

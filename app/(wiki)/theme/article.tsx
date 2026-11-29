@@ -1,44 +1,6 @@
 import WikiArticle, { type ArticleMetadata } from "../WikiArticle";
 import styles from "./theme.module.css";
 
-const committees = [
-  {
-    name: "GA",
-    topics: [
-      "Addressing the existential threats posed by sea-level rise to Small Island Developing States and low-lying coastal regions",
-      "Establishing Legal Frameworks for Commercial Extraction of Extraterrestrial Resources",
-    ],
-  },
-  {
-    name: "HRC",
-    topics: [
-      "Protecting Victims of Forced Criminality in Southeast Asian Cyber-Scam Compounds",
-      "Protecting Indigenous Land Rights in the Extraction of Critical Energy Transition Minerals",
-    ],
-  },
-  {
-    name: "ECOSOC",
-    topics: [
-      "Financing Equitable Access to Artificial Intelligence Computing Infrastructure",
-      "Preventing Debt Bondage Through the Regulation of Migrant Worker Recruitment",
-    ],
-  },
-  {
-    name: "DISEC",
-    topics: [
-      "Establishing Standards for Meaningful Human Control over Lethal Autonomous Weapons",
-      "Preventing the Proliferation of Weaponized Commercial Drones to Non-State Armed Groups",
-    ],
-  },
-  {
-    name: "Security Council",
-    topics: [
-      "Preventing a Security Vacuum in Southern Lebanon Following the Termination of UNIFIL",
-      "Ensuring Accountability and Civilian Protection in Haiti's Gang Suppression Operations",
-    ],
-  },
-];
-
 export const articleMetadata = {
   title: "2027 Theme Details",
   category: {
@@ -72,17 +34,88 @@ export default function Article() {
       
       <h2>Committee Topics</h2>
       <p>Each committee has their own corresponding topics and problems to discuss.</p>
+      <p>This year BISZMUN only offers the following five committees:</p>
       <div className={styles.committees}>
-        {committees.map((committee) => (
-          <section className={styles.committee} key={committee.name}>
-            <h3>{committee.name}</h3>
-            <ol>
-              {committee.topics.map((topic) => (
-                <li key={topic}>{topic}</li>
-              ))}
-            </ol>
-          </section>
-        ))}
+        <section id="ga" className={styles.committee}>
+          <h3>GA</h3>
+          <p className="text-muted-foreground">
+            The <strong>General Assembly</strong> brings all UN member states together to debate global challenges and develop shared solutions.
+          </p>
+          <ol>
+            <li>
+              Addressing the existential threats posed by sea-level rise to Small Island
+              Developing States and low-lying coastal regions
+            </li>
+            <li>
+              Establishing Legal Frameworks for Commercial Extraction of
+              Extraterrestrial Resources
+            </li>
+          </ol>
+        </section>
+        <section id="hrc" className={styles.committee}>
+          <h3>HRC</h3>
+          <p className="text-muted-foreground">
+            The <strong>Human Rights Council</strong> promotes and protects human rights worldwide, addressing violations and advancing dignity for all.
+          </p>
+          <ol>
+            <li>
+              Protecting Victims of Forced Criminality in Southeast Asian Cyber-Scam
+              Compounds
+            </li>
+            <li>
+              Protecting Indigenous Land Rights in the Extraction of Critical Energy
+              Transition Minerals
+            </li>
+          </ol>
+        </section>
+        <section id="ecosoc" className={styles.committee}>
+          <h3>ECOSOC</h3>
+          <p className="text-muted-foreground">
+            The <strong>Economic and Social Council</strong> coordinates international cooperation on economic, social, and sustainable development challenges.
+          </p>
+          <ol>
+            <li>
+              Financing Equitable Access to Artificial Intelligence Computing
+              Infrastructure
+            </li>
+            <li>
+              Preventing Debt Bondage Through the Regulation of Migrant Worker
+              Recruitment
+            </li>
+          </ol>
+        </section>
+        <section id="disec" className={styles.committee}>
+          <h3>DISEC</h3>
+          <p className="text-muted-foreground">
+            The <strong>Disarmament and International Security Committee</strong> examines disarmament and threats to international security, working to reduce risks and strengthen peace.
+          </p>
+          <ol>
+            <li>
+              Establishing Standards for Meaningful Human Control over Lethal Autonomous
+              Weapons
+            </li>
+            <li>
+              Preventing the Proliferation of Weaponized Commercial Drones to Non-State
+              Armed Groups
+            </li>
+          </ol>
+        </section>
+        <section id="security-council" className={styles.committee}>
+          <h3>Security Council</h3>
+          <p className="text-muted-foreground">
+            The <strong>United Nations Security Council</strong> holds primary responsibility for maintaining international peace and security and responding to conflicts.
+          </p>
+          <ol>
+            <li>
+              Preventing a Security Vacuum in Southern Lebanon Following the Termination
+              of UNIFIL
+            </li>
+            <li>
+              Ensuring Accountability and Civilian Protection in Haiti's Gang
+              Suppression Operations
+            </li>
+          </ol>
+        </section>
       </div>
     </WikiArticle>
   );

@@ -541,7 +541,7 @@ function CommitteeSection({
           </h2>
           <p className={styles.description}>{description}</p>
           <Button asChild className="mt-6">
-            <a href={`/theme/${id}`}>See topic details</a>
+            <a href={`/theme#${id}`}>See topic details</a>
           </Button>
         </div>
       </div>
