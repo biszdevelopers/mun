@@ -1,0 +1,15 @@
+{
+  "name": "@biszmun/storage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./schema.sql": "./schema.sql",
+    "./provider-fetch": "./provider-fetch.ts"
+  },
+  "dependencies": {
+    "pg": "^8.22.0",
+    "server-only": "0.0.1"
+  }
+}

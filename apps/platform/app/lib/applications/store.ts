@@ -1,0 +1,50 @@
+import "server-only";
+
+import { APIError } from "@basis/schema/api";
+import { z } from "zod";
+import { getSettings } from "../settings";
+import type { PlatformSettings } from "../settings/schema";
+import { FormCatalogCache } from "./cache";
+import { createDemoForms } from "./demo";
+import { assetUrlSchema, type Application } from "./schema";
+
+const runtime = globalThis as typeof globalThis & {
+  munFormCatalog?: { source: string; cache: FormCatalogCache };
+};
+
+function formCache() {
+  const mode = z.enum(["local", "remote"]).parse(process.env.FORMS_SYNC || "local");
+  const url = mode === "remote" ? assetUrlSchema.parse(process.env.JSON_SOURCE_FORMS) : undefined;
+  const source = url || "local";
+  if (runtime.munFormCatalog?.source !== source) {
+    runtime.munFormCatalog?.cache.dispose();
+    const cache = new FormCatalogCache(async () => {
+      if (!url) return createDemoForms();
+      const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(3000), cache: "no-store" });
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new APIError("forms_unavailable", "Applications are temporarily unavailable. Please try again later.", 503);
+      }
+      return response.json();
+    });
+    runtime.munFormCatalog = { source, cache };
+  }
+  return runtime.munFormCatalog.cache;
+}
+
+export async function getApplication(id: string) {
+  return formCache().get(z.uuid().parse(id));
+}
+
+export function availableApplications(forms: Application[], settings: PlatformSettings, now = Date.now()) {
+  for (const form of forms) {
+    if (!settings.application[String(form.category)]) throw new Error(`Unknown application category: ${form.category}`);
+  }
+  return forms.filter((form) => form.open <= now / 1000 && now / 1000 < form.close)
+    .sort((a, b) => a.close - b.close || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
+}
+
+export async function listAvailableApplications() {
+  const [forms, settings] = await Promise.all([formCache().list(), getSettings()]);
+  return availableApplications(forms, settings).map((form) => ({ ...form, categoryInfo: settings.application[String(form.category)] }));
+}

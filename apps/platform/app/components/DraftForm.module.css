@@ -1,0 +1,7 @@
+.form { display: grid; gap: 1.5rem; max-width: 48rem; }
+.field { display: grid; gap: 0.625rem; }
+.label { font-size: var(--text-caption); line-height: 1.5; font-weight: 600; }
+.hint { margin: 0 0 0.25rem; color: var(--page-muted); font-size: var(--text-caption); font-family: inherit; line-height: 1.6; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.saveStatus { margin: 0; color: var(--page-muted); font-family: inherit; font-size: var(--text-caption); }
+.error { margin-top: 1rem; color: var(--page-foreground); font-size: var(--text-caption); }

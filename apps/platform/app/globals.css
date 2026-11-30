@@ -1,0 +1,6 @@
+@import "@biszmun/design/main.css";
+@source "./";
+
+html[data-app-loading="true"] [data-page-reveal] {
+  visibility: hidden;
+}

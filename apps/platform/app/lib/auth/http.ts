@@ -1,0 +1,45 @@
+import "server-only";
+
+import { APIError, APIResponse } from "@basis/schema/api";
+import { NextRequest, NextResponse } from "next/server";
+import { appOrigin, cookieSettings } from "./config";
+import { invalidToken } from "./provider";
+import { getSession } from "./session";
+
+export function noStore(response: NextResponse) {
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("Pragma", "no-cache");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  return response;
+}
+
+export function authError(error: unknown) {
+  const failure = error instanceof APIError
+    ? error
+    : new APIError("internal_server_error", "Authentication could not be completed. Try again later.", 500);
+  const response = noStore(NextResponse.json(failure.toJSON(), { status: failure.status }));
+  if (failure.status === 401) response.headers.set("WWW-Authenticate", 'Bearer error="invalid_token"');
+  return response;
+}
+
+export function requireSameOrigin(request: NextRequest) {
+  if (request.headers.get("origin") !== appOrigin()) {
+    throw new APIError("invalid_origin", "This request must originate from My BISZMUN.", 403);
+  }
+}
+
+export async function sessionResponse(request: NextRequest, refresh = false) {
+  try {
+    if (refresh) requireSameOrigin(request);
+    const session = await getSession(request.cookies.get(cookieSettings().session)?.value, refresh);
+    if (!session) throw invalidToken();
+    return noStore(NextResponse.json(new APIResponse({ authenticated: true, ...session }).toJSON()));
+  } catch (error) {
+    const response = authError(error);
+    if (response.status === 401) {
+      const cookies = cookieSettings();
+      response.cookies.set(cookies.session, "", { ...cookies.options, maxAge: 0 });
+    }
+    return response;
+  }
+}

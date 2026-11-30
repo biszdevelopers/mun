@@ -1,0 +1,138 @@
+.actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 0.5rem;
+}
+
+.iconButton {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.iconButton:hover,
+.iconButton[aria-expanded="true"] {
+  background: rgb(255 255 255 / 12%);
+}
+
+.iconButton:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.accountButton {
+  background: rgb(255 255 255 / 15%);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.photo {
+  display: block;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.dropdown {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity 120ms ease, transform 120ms ease, visibility 0s linear 120ms;
+  position: absolute;
+  top: calc(100% + 0.75rem);
+  right: 0;
+  width: min(18rem, calc(100vw - 2rem));
+  padding: 0.5rem;
+  border: 1px solid var(--page-border);
+  border-radius: 6px;
+  background: var(--page-surface);
+  color: var(--page-foreground);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 15%);
+}
+
+.heading {
+  margin: 0;
+  padding: 0.75rem;
+  font-size: 1rem;
+}
+
+.empty {
+  margin: 0;
+  padding: 0 0.75rem 0.75rem;
+  color: var(--page-muted);
+  font-size: var(--text-caption);
+}
+
+.identity {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--page-border);
+  overflow-wrap: anywhere;
+  font-size: var(--text-caption);
+}
+
+.identity span {
+  color: var(--page-muted);
+  font-size: 0.75rem;
+}
+
+.signOut {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.75rem;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-size: var(--text-caption);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.signOut:hover,
+.signOut:focus-visible {
+  background: var(--page-soft);
+  color: var(--page-accent);
+}
+
+.dropdown[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown, .iconButton, .signOut {
+    transition: none;
+    transform: none;
+  }
+}
+
+.guest {
+  color: rgb(255 255 255 / 50%);
+}
+
+.accountButton.guest {
+  background: rgb(0 0 0 / 18%);
+}
+
+.accountButton.guest:hover,
+.accountButton.guest[aria-expanded="true"] {
+  background: rgb(0 0 0 / 26%);
+}

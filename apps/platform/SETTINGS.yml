@@ -1,0 +1,9 @@
+# Source selection is independent: SETTINGS_SYNC=local and FORMS_SYNC=local.
+# Icon names are resolved by the platform, not executable component names.
+application:
+  "1":
+    label: Academic application
+    icon: form
+  "2":
+    label: Other application
+    icon: star

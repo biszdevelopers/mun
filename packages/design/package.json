@@ -1,0 +1,16 @@
+{
+  "name": "@biszmun/design",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    "./main.css": "./main.css",
+    "./fonts/*": "./fonts/*",
+    "./assets/*": "./assets/*"
+  },
+  "files": [
+    "main.css",
+    "fonts",
+    "assets",
+    "THEME.md"
+  ]
+}

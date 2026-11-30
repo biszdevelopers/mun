@@ -1,0 +1,171 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { FormCatalogCache, FORM_TTL_MS, FORM_SWEEP_MS } from "../app/lib/applications/cache";
+import { createDemoForms, FORM_ONE_ID, CHAIR_FORM_ID } from "../app/lib/applications/demo";
+import { assetUrlSchema, formCatalogSchema } from "../app/lib/applications/schema";
+import { availableApplications, getApplication } from "../app/lib/applications/store";
+import { formatDeadline } from "../app/lib/applications/dates";
+import { parseSettings } from "../app/lib/settings/schema";
+
+const settings = parseSettings('application:\n  "1": {label: Academic application, icon: form}\n  "2": {label: Other application, icon: star}');
+const applications = () => Object.entries(createDemoForms()).map(([id, form]) => ({ ...form, id }));
+
+test("UUID catalog preserves Markdown and extra question metadata", () => {
+  const catalog = createDemoForms();
+  catalog[FORM_ONE_ID].extra = { future: true };
+  catalog[FORM_ONE_ID].questions.push({ id: "custom", title: "Custom text", type: "text", options: [null, 4, "option"] });
+  assert.deepEqual(formCatalogSchema.parse(catalog), catalog);
+  assert.match(catalog[FORM_ONE_ID].description, /^## /);
+  assert.equal(formCatalogSchema.safeParse({ invalid: catalog[FORM_ONE_ID] }).success, false);
+  catalog[FORM_ONE_ID].close = catalog[FORM_ONE_ID].open;
+  assert.equal(formCatalogSchema.safeParse(catalog).success, false);
+});
+
+test("remote sources require an HTTPS file on the exact asset origin", () => {
+  assert.equal(assetUrlSchema.parse("https://assets.bisz.dev/catalog.json?version=2"), "https://assets.bisz.dev/catalog.json?version=2");
+  for (const value of ["http://assets.bisz.dev/catalog.json", "https://other.test/catalog.json", "https://assets.bisz.dev.evil.test/catalog.json", "https://user:pass@assets.bisz.dev/a", "https://assets.bisz.dev/", "https://assets.bisz.dev/a#fragment"]) {
+    assert.equal(assetUrlSchema.safeParse(value).success, false);
+  }
+});
+
+test("RAM hits and unknown UUID lookups reuse the fresh catalog", async () => {
+  let loads = 0;
+  const cache = new FormCatalogCache(async () => { loads++; return createDemoForms(); });
+  try {
+    assert.equal((await cache.list()).length, 2);
+    assert.equal((await cache.get(FORM_ONE_ID))?.title, "Form 1");
+    assert.equal(await cache.get("00000000-0000-4000-8000-000000000000"), null);
+    assert.equal(loads, 1);
+  } finally { cache.dispose(); }
+});
+
+test("concurrent misses share one catalog load", async () => {
+  let loads = 0;
+  let release!: () => void;
+  const ready = new Promise<void>((resolve) => { release = resolve; });
+  const cache = new FormCatalogCache(async () => { loads++; await ready; return createDemoForms(); });
+  try {
+    const requests = Array.from({ length: 8 }, () => cache.list());
+    assert.equal(loads, 1);
+    release();
+    assert.ok((await Promise.all(requests)).every((forms) => forms.length === 2));
+  } finally { cache.dispose(); }
+});
+
+test("expiry reloads definitions and removes forms deleted from the source", async () => {
+  let now = 0, loads = 0;
+  const cache = new FormCatalogCache(async () => {
+    const catalog = createDemoForms();
+    if (++loads > 1) delete catalog[CHAIR_FORM_ID];
+    return catalog;
+  }, () => now);
+  try {
+    await cache.list();
+    now = FORM_TTL_MS - 1;
+    assert.equal((await cache.list()).length, 2);
+    now++;
+    assert.equal((await cache.list()).length, 1);
+    assert.equal(await cache.get(CHAIR_FORM_ID), null);
+    assert.equal(loads, 2);
+  } finally { cache.dispose(); }
+});
+
+test("the periodic sweep runs while the cache is idle", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  let now = 0;
+  const cache = new FormCatalogCache(async () => createDemoForms(), () => now);
+  try {
+    await cache.list();
+    const sweep = t.mock.method(cache, "sweep");
+    now = FORM_TTL_MS;
+    t.mock.timers.tick(FORM_SWEEP_MS);
+    assert.equal(sweep.mock.callCount(), 1);
+    assert.equal((await cache.list()).length, 2);
+  } finally { cache.dispose(); t.mock.timers.reset(); }
+});
+
+test("failed or invalid reloads never serve expired forms and can be retried", async () => {
+  let now = 0, loads = 0;
+  const cache = new FormCatalogCache(async () => {
+    loads++;
+    if (loads === 2) throw new Error("offline");
+    if (loads === 3) return { invalid: {} };
+    return createDemoForms();
+  }, () => now);
+  try {
+    await cache.list();
+    now = FORM_TTL_MS;
+    await assert.rejects(cache.list(), /offline/);
+    await assert.rejects(cache.list());
+    assert.equal((await cache.list()).length, 2);
+    assert.equal(loads, 4);
+  } finally { cache.dispose(); }
+});
+
+test("empty catalogs remain cached rather than repeatedly fetching", async () => {
+  let loads = 0;
+  const cache = new FormCatalogCache(async () => { loads++; return {}; });
+  try { assert.deepEqual(await cache.list(), []); assert.deepEqual(await cache.list(), []); assert.equal(loads, 1); }
+  finally { cache.dispose(); }
+});
+
+test("availability uses Unix seconds, includes opening time and excludes closing time", () => {
+  const forms = applications();
+  const form = forms[0];
+  assert.equal(availableApplications([form], settings, form.open * 1000 - 1).length, 0);
+  assert.equal(availableApplications([form], settings, form.open * 1000).length, 1);
+  assert.equal(availableApplications([form], settings, form.close * 1000 - 1).length, 1);
+  assert.equal(availableApplications([form], settings, form.close * 1000).length, 0);
+  assert.deepEqual(availableApplications(forms.reverse(), settings, Date.parse("2026-11-30T00:00:00+08:00")).map(f => f.id), [FORM_ONE_ID, CHAIR_FORM_ID]);
+  assert.throws(() => availableApplications([{ ...form, category: 99 }], settings), /Unknown application category/);
+});
+
+test("local demos work without a form asset URL and do not depend on settings sync mode", async () => {
+  const original = { ...process.env };
+  process.env.FORMS_SYNC = "local";
+  process.env.SETTINGS_SYNC = "remote";
+  delete process.env.JSON_SOURCE_FORMS;
+  try { assert.equal((await getApplication(CHAIR_FORM_ID))?.title, "Chair Application"); }
+  finally {
+    for (const key of ["FORMS_SYNC", "SETTINGS_SYNC", "JSON_SOURCE_FORMS"]) {
+      if (original[key] === undefined) delete process.env[key]; else process.env[key] = original[key];
+    }
+  }
+});
+
+test("changing form sources invalidates the process cache", async () => {
+  const original = { ...process.env };
+  const fetch = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = async () => { requests++; return Response.json({ ...createDemoForms(), [FORM_ONE_ID]: { ...createDemoForms()[FORM_ONE_ID], title: `Remote ${requests}` } }); };
+  process.env.FORMS_SYNC = "remote";
+  process.env.JSON_SOURCE_FORMS = "https://assets.bisz.dev/first.json";
+  try {
+    assert.equal((await getApplication(FORM_ONE_ID))?.title, "Remote 1");
+    await getApplication(FORM_ONE_ID);
+    process.env.JSON_SOURCE_FORMS = "https://assets.bisz.dev/second.json";
+    assert.equal((await getApplication(FORM_ONE_ID))?.title, "Remote 2");
+    assert.equal(requests, 2);
+  } finally {
+    globalThis.fetch = fetch;
+    for (const key of ["FORMS_SYNC", "JSON_SOURCE_FORMS"]) {
+      if (original[key] === undefined) delete process.env[key]; else process.env[key] = original[key];
+    }
+  }
+});
+
+test("deadlines use the conference timezone and a human-readable date", () => {
+  const label = formatDeadline(createDemoForms()[FORM_ONE_ID].close);
+  assert.match(label, /December 15, 2026/);
+  assert.match(label, /3:59 PM/);
+  assert.match(label, /UTC/);
+});
+
+
+test("question IDs are unique and only text/number inputs are supported", () => {
+  const catalog = createDemoForms();
+  catalog[FORM_ONE_ID].questions.push({ ...catalog[FORM_ONE_ID].questions[0] });
+  assert.equal(formCatalogSchema.safeParse(catalog).success, false);
+  const invalid = { ...createDemoForms()[FORM_ONE_ID], questions: [{ id: "choice", title: "Choice", type: "select" }] };
+  assert.equal(formCatalogSchema.safeParse({ [FORM_ONE_ID]: invalid }).success, false);
+});

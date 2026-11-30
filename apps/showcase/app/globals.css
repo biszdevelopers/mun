@@ -1,0 +1,29 @@
+@import "@biszmun/design/main.css";
+@source "./";
+
+:root:has([data-page-theme="light"]) {
+  color-scheme: light;
+  background-color: var(--page-edge-background, var(--color-muted));
+}
+
+body:has([data-page-theme="light"]) {
+  background-color: var(--page-edge-background, var(--color-muted));
+}
+
+@layer base {
+  html[data-app-loading="true"] [data-page-reveal],
+  [data-page-layout="wiki"][data-page-loading="true"] [data-page-reveal] {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-page-theme="light"]),
+  html:has([data-page-layout="wiki"]) {
+    scroll-behavior: smooth;
+  }
+}
+
+:root:has([data-page-layout="wiki"]):not(:has([data-page-theme="light"])) {
+  background-color: var(--color-primary);
+}

@@ -1,40 +1,30 @@
 {
-  "name": "mun",
+  "name": "biszmun",
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start"
-  },
-  "dependencies": {
-    "@gsap/react": "^2.1.2",
-    "@radix-ui/react-select": "^2.4.1",
-    "@radix-ui/react-slot": "^1.5.0",
-    "@radix-ui/react-tooltip": "^1.4.1",
-    "class-variance-authority": "^0.7.1",
-    "gemrenderer": "^0.3.0",
-    "gsap": "^3.15.1",
-    "lucide-react": "^1.70.0",
-    "next": "latest",
-    "next-themes": "^0.4.6",
-    "react": "latest",
-    "react-dom": "latest",
-    "react-top-loading-bar": "^3.0.2",
-    "server-only": "^0.0.1",
-    "tailwind-merge": "^3.7.0",
-    "three": "^0.187.0",
-    "undici": "^8.12.4",
-    "yaml": "^2.9.1"
+    "dev": "concurrently --kill-others --kill-timeout 5000 --names showcase,platform \"cd apps/showcase && npm run dev\" \"cd apps/platform && npm run dev\"",
+    "dev:showcase": "cd apps/showcase && npm run dev",
+    "dev:platform": "cd apps/platform && npm run dev",
+    "build": "(cd apps/showcase && npm run build) && (cd apps/platform && npm run build)",
+    "start": "concurrently --kill-others --kill-timeout 5000 --names showcase,platform \"cd apps/showcase && npm run start\" \"cd apps/platform && npm run start\"",
+    "typecheck": "(cd apps/showcase && npm run typecheck) && (cd apps/platform && npm run typecheck)",
+    "db:migrate": "node --env-file=apps/platform/.env packages/storage/migrate.mjs"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/node": "latest",
-    "@types/react": "latest",
-    "@types/react-dom": "latest",
+    "@types/node": "26.6.6",
+    "@types/pg": "^8.23.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
     "@types/three": "^0.187.0",
+    "concurrently": "^9.2.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "latest"
+    "typescript": "7.0.2"
   }
 }
