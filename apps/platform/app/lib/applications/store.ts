@@ -6,7 +6,7 @@ import { getSettings } from "../settings";
 import type { PlatformSettings } from "../settings/schema";
 import { FormCatalogCache } from "./cache";
 import { createDemoForms } from "./demo";
-import { assetUrlSchema, type Application } from "./schema";
+import { assetUrlSchema, formCatalogSchema, type Application } from "./schema";
 
 const runtime = globalThis as typeof globalThis & {
   munFormCatalog?: { source: string; cache: FormCatalogCache };
@@ -16,17 +16,25 @@ function formCache() {
   const mode = z.enum(["local", "remote"]).parse(process.env.FORMS_SYNC || "local");
   const url = mode === "remote" ? assetUrlSchema.parse(process.env.JSON_SOURCE_FORMS) : undefined;
   const source = url || "local";
+  const load = async () => {
+    if (!url) return createDemoForms();
+    const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(3000), cache: "no-store" });
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new APIError("forms_unavailable", "Applications are temporarily unavailable. Please try again later.", 503);
+    }
+    return response.json();
+  };
+  if (process.env.NODE_ENV === "development") {
+    runtime.munFormCatalog?.cache.dispose();
+    runtime.munFormCatalog = undefined;
+    const list = async (): Promise<Application[]> => Object.entries(formCatalogSchema.parse(await load()))
+      .map(([id, form]) => ({ ...form, id }));
+    return { list, get: async (id: string) => (await list()).find(form => form.id === id) ?? null };
+  }
   if (runtime.munFormCatalog?.source !== source) {
     runtime.munFormCatalog?.cache.dispose();
-    const cache = new FormCatalogCache(async () => {
-      if (!url) return createDemoForms();
-      const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(3000), cache: "no-store" });
-      if (!response.ok) {
-        await response.body?.cancel();
-        throw new APIError("forms_unavailable", "Applications are temporarily unavailable. Please try again later.", 503);
-      }
-      return response.json();
-    });
+    const cache = new FormCatalogCache(load);
     runtime.munFormCatalog = { source, cache };
   }
   return runtime.munFormCatalog.cache;

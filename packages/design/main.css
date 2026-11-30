@@ -73,6 +73,12 @@
 }
 
 @layer base {
+  a,
+  a:visited {
+    color: var(--color-un);
+    text-decoration: none;
+  }
+
   ::selection {
     background-color: var(--color-un);
     color: var(--color-white);

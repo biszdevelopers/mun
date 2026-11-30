@@ -2,7 +2,7 @@ import "server-only";
 
 import { formCatalogSchema, type Application, type FormDefinition } from "./schema";
 
-export const FORM_TTL_MS = 5 * 60_000;
+export const FORM_TTL_MS = 10 * 60_000;
 export const FORM_SWEEP_MS = 60_000;
 
 export class FormCatalogCache {

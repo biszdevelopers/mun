@@ -6,7 +6,10 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { APIError } from "@basis/schema/api";
 import { requireApplication, findDraft, isOpen } from "@/app/lib/drafts/store";
 import { guestCookie } from "@/app/lib/drafts/guest";
-import { formatDeadline } from "@/app/lib/applications/dates";
+import { cookieSettings } from "@/app/lib/auth/config";
+import { canFillApplication } from "@/app/lib/applications/eligibility";
+import TimeDescription from "@/app/components/TimeDescription";
+import SubmitApplication from "@/app/components/SubmitApplication";
 import styles from "../../dashboard.module.css";
 import formStyles from "./form.module.css";
 
@@ -17,26 +20,41 @@ export default async function ApplicationDetails({ params }: { params: Promise<{
     throw error;
   });
   const cookieStore = await cookies();
-  const draft = await findDraft(id, cookieStore.get(guestCookie().name)?.value);
+  const allowed = await canFillApplication(form, cookieStore.get(cookieSettings().session)?.value);
+  const draft = await findDraft(id, cookieStore.get(guestCookie().name)?.value, cookieStore.get(cookieSettings().session)?.value);
   const open = isOpen(form);
+  const blockedReason = !allowed ? "Sign in with Basis to fill in this application."
+    : !open ? (Date.now() / 1000 < form.open ? "This application is not open yet." : "The application deadline has passed.") : null;
   return (
     <>
       <Link href="/applications" className={formStyles.back}><ArrowLeft size={16} aria-hidden="true" />Back to applications</Link>
-      <header className={styles.pageHeader}>
-        <h1 className={styles.title}>{form.title}</h1>
-        <p className={styles.description}>{form.brief}</p>
-      </header>
-      <div className={formStyles.metadata}>
-        <span>{draft ? "In progress" : "Not started"}</span>
-        <span>Complete by <time dateTime={new Date(form.close * 1000).toISOString()}>{formatDeadline(form.close)}</time></span>
-      </div>
-      <div className={formStyles.markdown}><Markdown skipHtml>{form.description}</Markdown></div>
-      {!open && <p className={formStyles.notice}>This application is not open for editing.{draft && " Your saved draft is available to view."}</p>}
-      {open ? (
-        <form action={`/applications/${id}/start`} method="post">
-          <button type="submit" className={formStyles.button}>{draft ? "Resume" : "Start"}<ArrowRight size={16} aria-hidden="true" /></button>
-        </form>
-      ) : draft ? <Link className={formStyles.button} href={`/applications/${id}/fill`}>View draft</Link> : null}
+      <section className={formStyles.preview} aria-labelledby="form-title">
+        <h1 id="form-title" className={styles.title}>{form.title}</h1>
+        <div className={formStyles.metadata}>
+          <div className={formStyles.deadline}><span>Complete by</span><TimeDescription seconds={form.close} /></div>
+        </div>
+        <div className={formStyles.markdown}><Markdown skipHtml>{form.description}</Markdown></div>
+        {allowed && draft?.status === "submitted" ? (
+          <div className={formStyles.submission}>
+            <p className={formStyles.notice}>Your application has been submitted.{!form.resubmit && " Submission cannot be undone for this application."}</p>
+            <Link className={formStyles.button} href={`/applications/${id}/fill`}>View application</Link>
+            {open && form.resubmit && <form action={`/applications/${id}/undo`} method="post">
+              <button type="submit" className={`${formStyles.button} ${formStyles.secondary}`}>Undo submission and edit</button>
+            </form>}
+          </div>
+        ) : (
+          <div>
+            <div className={formStyles.applicationActions}>
+              <form action={`/applications/${id}/start`} method="post">
+                <button type="submit" className={formStyles.button} disabled={Boolean(blockedReason)} aria-describedby={blockedReason ? "application-blocked-reason" : undefined}>{draft ? "Resume" : "Start"}<ArrowRight size={16} aria-hidden="true" /></button>
+              </form>
+              {draft && !blockedReason && <SubmitApplication id={id} resubmit={form.resubmit} />}
+              {draft && allowed && !open && <Link className={`${formStyles.button} ${formStyles.secondary}`} href={`/applications/${id}/fill`}>View draft</Link>}
+            </div>
+            {blockedReason && <p id="application-blocked-reason" className={formStyles.blockedReason}>{blockedReason}</p>}
+          </div>
+        )}
+      </section>
     </>
   );
 }

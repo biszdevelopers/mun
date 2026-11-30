@@ -22,10 +22,21 @@ export function authError(error: unknown) {
   return response;
 }
 
+export function appRequestOrigin(request: NextRequest) {
+  if (process.env.NODE_ENV === "development") {
+    const url = new URL(request.url);
+    if (request.headers.get("host")) url.host = request.headers.get("host")!;
+    return url.origin;
+  }
+  return appOrigin();
+}
+
 export function requireSameOrigin(request: NextRequest) {
-  if (request.headers.get("origin") !== appOrigin()) {
+  const origin = appRequestOrigin(request);
+  if (request.headers.get("origin") !== origin) {
     throw new APIError("invalid_origin", "This request must originate from My BISZMUN.", 403);
   }
+  return origin;
 }
 
 export async function sessionResponse(request: NextRequest, refresh = false) {

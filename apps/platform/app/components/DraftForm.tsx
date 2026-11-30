@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Save } from "lucide-react";
+import { Info, Save } from "lucide-react";
 import type { Application } from "../lib/applications/schema";
 import type { DraftAnswer, DraftData } from "../lib/drafts/schema";
 import { Input } from "./ui/input";
+import { MappedInput } from "./ui/MappedInput";
+import { Alert, AlertDescription } from "./ui/alert";
 import styles from "./DraftForm.module.css";
 import formStyles from "../(dashboard)/applications/[id]/form.module.css";
 
@@ -43,6 +45,7 @@ export default function DraftForm({ application }: { application: Application })
       setData(next);
       setValues(Object.fromEntries(next.answers.map(answer => [answerKey(answer.fieldId, answer.type), answer.value === null ? "" : String(answer.value)])));
       setReadOnly(next.readOnly);
+      setReadOnlyMessage(next.draft.status === "submitted" ? "This application has been submitted. View the application overview for submission options." : "This application is closed. Your saved draft is read-only.");
       setSavedAt(next.draft.updatedAt);
       setStatus("saved");
     } catch (failure) {
@@ -133,37 +136,51 @@ export default function DraftForm({ application }: { application: Application })
 
   return (
     <div data-page-loading={loading ? "true" : undefined} aria-busy={loading}>
-      <Link href={`/applications/${application.id}`} className={formStyles.back}><ArrowLeft size={16} aria-hidden="true" />Back to application</Link>
       {loading ? <p className={styles.hint}>Loading your draft…</p> : data && (
         <form data-draft-editor className={styles.form} noValidate aria-busy={status === "saving"} onSubmit={event => { event.preventDefault(); if (!readOnly) void flush(); }}>
-          <p className={styles.hint}>{readOnly ? readOnlyMessage : "Drafts save automatically. You can leave required fields incomplete for now."}</p>
+          {readOnly && <p className={styles.hint}>{readOnlyMessage}</p>}
           {application.questions.map(question => {
             const key = answerKey(question.id, question.type);
             const inputId = `question-${encodeURIComponent(question.id)}`;
+            const updateValue = (value: string, badInput = false) => {
+              setValues(current => ({ ...current, [key]: value }));
+              const number = value === "" ? null : Number(value);
+              if (question.type === "number" && (badInput || number !== null && !Number.isFinite(number))) {
+                invalid.current.add(key);
+                dirty.current.delete(key);
+              } else {
+                invalid.current.delete(key);
+                const answer: DraftAnswer = question.type === "text"
+                  ? { fieldId: question.id, type: "text", value }
+                  : { fieldId: question.id, type: "number", value: number };
+                dirty.current.set(key, { answer, revision: ++revision.current });
+              }
+              setStatus("unsaved"); setError("");
+              clearTimeout(timer.current);
+              timer.current = setTimeout(() => { void flush(); }, 800);
+            };
             return (
               <div key={key} className={styles.field}>
                 <label className={styles.label} htmlFor={inputId}>{question.title}{question.required && <span aria-hidden="true"> *</span>}</label>
-                <Input id={inputId} name={question.id} type={question.type} step={question.type === "number" ? "any" : undefined}
-                  aria-required={question.required || undefined} readOnly={readOnly} value={values[key] ?? ""}
-                  aria-invalid={invalid.current.has(key) || undefined}
-                  onChange={event => {
-                    const value = event.currentTarget.value;
-                    setValues(current => ({ ...current, [key]: value }));
-                    const number = value === "" ? null : Number(value);
-                    if (question.type === "number" && (event.currentTarget.validity.badInput || number !== null && !Number.isFinite(number))) {
-                      invalid.current.add(key);
-                      dirty.current.delete(key);
-                    } else {
-                      invalid.current.delete(key);
-                      const answer: DraftAnswer = question.type === "text"
-                        ? { fieldId: question.id, type: "text", value }
-                        : { fieldId: question.id, type: "number", value: number };
-                      dirty.current.set(key, { answer, revision: ++revision.current });
-                    }
-                    setStatus("unsaved"); setError("");
-                    clearTimeout(timer.current);
-                    timer.current = setTimeout(() => { void flush(); }, 800);
-                  }} />
+                {question.description && <p id={`${inputId}-description`} className={styles.hint}>{question.description}</p>}
+                {question.component === "MappedInput" ? (
+                  <MappedInput
+                    id={inputId} name={question.id}
+                    aria-describedby={[question.description && `${inputId}-description`, question.extra && `${inputId}-extra`].filter(Boolean).join(" ") || undefined}
+                    aria-required={question.required || undefined} readOnly={readOnly} value={values[key] ?? ""}
+                    aria-invalid={invalid.current.has(key) || undefined}
+                    endpoint={`/api/applications/${application.id}/places/${encodeURIComponent(question.id)}`}
+                    onValueChange={updateValue} />
+                ) : (
+                  <Input
+                    id={inputId} name={question.id}
+                    aria-describedby={[question.description && `${inputId}-description`, question.extra && `${inputId}-extra`].filter(Boolean).join(" ") || undefined}
+                    aria-required={question.required || undefined} readOnly={readOnly} value={values[key] ?? ""}
+                    aria-invalid={invalid.current.has(key) || undefined}
+                    type={question.type} step={question.type === "number" ? "any" : undefined}
+                    onChange={event => updateValue(event.currentTarget.value, event.currentTarget.validity.badInput)} />
+                )}
+                {question.extra && <p id={`${inputId}-extra`} className={styles.hint}>{question.extra}</p>}
               </div>
             );
           })}
@@ -173,6 +190,12 @@ export default function DraftForm({ application }: { application: Application })
               {status === "saving" ? "Saving…" : status === "unsaved" ? "Unsaved changes" : status === "error" ? "Not saved" : savedAt ? `Saved at ${savedTime.format(new Date(savedAt))}` : "Draft created"}
             </p>
           </div>
+          <Alert>
+            <Info aria-hidden="true" />
+            <AlertDescription>
+              {data.draft.status === "submitted" ? <>Your application has been submitted. Return to the <Link href={`/applications/${application.id}`}>application overview</Link> to view submission options.</> : <>Saving a draft does not submit your application. Return to the <Link href={`/applications/${application.id}`}>application overview</Link> to confirm submission.</>}
+            </AlertDescription>
+          </Alert>
         </form>
       )}
       {error && <div className={styles.error} role="alert"><p>{error}</p>{!data && !loading && <button type="button" className={`${formStyles.button} ${formStyles.secondary}`} onClick={() => { void load(); }}>Retry loading draft</button>}</div>}

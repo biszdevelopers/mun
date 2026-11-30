@@ -128,7 +128,7 @@ use the local `mun` database and remove their temporary schema when finished.
 
 
 Application definitions now come entirely from a UUID-keyed JSON catalog; the
-old PostgreSQL application registry is removed by `npm run db:migrate`. Guest draft answers are stored in PostgreSQL; final submission is not implemented. The catalog shape is:
+old PostgreSQL application registry is removed by `npm run db:migrate`. Draft answers and submission status are stored in PostgreSQL. The catalog shape is:
 
 ```ts
 Record<UUID, {
@@ -136,18 +136,36 @@ Record<UUID, {
   brief: string;
   description: string; // Markdown rendered on the detail page
   category: number;    // Category ID from SETTINGS.yml
+  eligibility: null | "member"; // Omitted/null: everyone; member: Basis login required
+  resubmit: boolean;   // Defaults to false; true allows undo and re-edit while open
   open: number;       // Unix seconds, inclusive
   close: number;      // Unix seconds, exclusive
   questions: Question[]; // stable id, title, type: "text" | "number", optional required
 }>
 ```
 
+Questions may include optional plain-text `description` (directly below the title)
+and `extra` (after the input). Both are associated with the input for assistive
+technology. Existing questions without these fields continue to work.
+
+Text questions can set `component: "MappedInput"` and optional `placeTypes` (up to
+five Google Places primary types). Form 1's School Name uses `school`,
+`primary_school`, and `secondary_school`. The focused field opens a suggestions
+popup with 300ms debouncing, keyboard selection, and Google Maps attribution.
+Selections are saved as text through the existing draft flow; manual entry also works.
+Set the server-only `GOOGLE_PLACES_API_KEY` in `apps/platform/.env` to a key with
+Places API (New) enabled. The same-origin `/api/applications/<uuid>/places/<fieldId>`
+POST endpoint accepts `{ "query": "..." }`, requires an editable owned draft,
+and derives filters from the form JSON. Search results are not cached or stored.
+
 Additional form and question fields are preserved. The server RAM cache holds
-individual forms for five minutes, sweeps expired entries every minute, and
+individual forms for ten minutes, sweeps expired entries every minute, and
 coalesces concurrent misses into one catalog load. Expired forms are not served
 when a reload fails; a successful reload replaces the catalog, including removals.
 The cache is per server process and is cleared by a restart. No form JSON is
 written to PostgreSQL or a local JSON file.
+Development bypasses the RAM cache entirely and loads the configured local or
+assets source on every lookup.
 
 Settings and forms have independent source switches in `apps/platform/.env`:
 
@@ -163,10 +181,12 @@ conditional requests, last-known-good data, and local fallback. `SETTINGS.yml`'s
 
 The local demos are **Form 1** (academic, deadline December 15, 2026) and **Chair
 Application** (other, deadline December 31, 2026), using the original opening instant.
-Application dates are authored and displayed in UTC. Existing instants are
+Application dates are authored in UTC; deadlines are displayed in English using
+the browser's timezone. Existing instants are
 preserved: the demo opening is October 31, 2026 at 16:00 UTC, and deadlines are
 December 15 and December 31 at 15:59 UTC.
 Only currently open forms appear in the list, with the soonest deadline first.
+Form 1 demonstrates `resubmit: true`; Chair Application uses `resubmit: false`.
 Demo UUIDs are fixed in `app/lib/applications/demo.ts`. Cards open a detail page
 with a safely rendered Markdown description, deadline, and draft status.
 
@@ -174,11 +194,20 @@ with a safely rendered Markdown description, deadline, and draft status.
 
 - `/applications/<uuid>` shows details and Start/Resume, or View draft when closed.
 - `POST /applications/<uuid>/start` creates or reuses an In progress draft and
-  returns **302** to `/applications/<uuid>/fill`. GET does not create state.
+  returns **302** to `/applications/<uuid>/fill`. GET does not create a new draft.
 - The fill page hydrates the guest's saved answers, autosaves after an 800ms
   typing pause, and offers Save draft. Back/internal links and other form navigations wait for pending saves;
   failed saves keep the entered values available for retry. Browser unload warns
   while there are unsaved changes. No draft answers are written to localStorage.
+- The alert below Save draft links to the application overview for confirmation.
+  `POST /api/applications/<uuid>/submit` accepts JSON `{ "confirm": true }`, validates the current
+  required fields, and marks the application submitted with a UTC timestamp.
+  It returns the canonical JSON response with `draft`, without a redirect. The
+  modal shows errors in place and refreshes page state on success through the
+  shared loading controller. Submitted answers are read-only; repeated submissions preserve the timestamp.
+- `POST /applications/<uuid>/undo` reopens a submission only when `resubmit: true`
+  and the form is still open. Both actions require the app Origin and use the
+  same user-first/browser-fallback ownership checks as draft saving.
 - `GET /api/applications/<uuid>/draft` returns the draft, answers, and read-only state.
 - `PATCH /api/applications/<uuid>/draft` accepts `{ answers: [{ fieldId, type, value }] }`
   and returns `savedAt`. Values are text, finite numbers, or null for clearing;
@@ -187,11 +216,16 @@ with a safely rendered Markdown description, deadline, and draft status.
 Guest cookies contain random 32-byte tokens; PostgreSQL stores only their hashes.
 They are HttpOnly, SameSite=Lax, host-only, and Secure on HTTPS, lasting 30 days
 and renewed on Start/Resume and draft API requests. Basis sign-in/out does not
-change the guest identity. A missing/expired guest cannot read an old draft;
-expired sessions and their draft data are not automatically deleted.
+change the guest identity. Signed-in users are looked up by their Basis user ID first, even without a valid
+guest cookie. If they have no account draft, a matching unclaimed browser draft
+is linked to their account. A draft owned by another account is never claimed.
+Anonymous visitors still need a valid guest cookie. Expired sessions and their
+draft data are not automatically deleted.
 
 `guest_sessions`, `application_drafts`, and `draft_answers` hold the guest state.
-There is one draft per guest/form UUID. Answer rows are keyed by draft, stable
+There is one draft per guest/form UUID and, when linked, per Basis user/form UUID.
+Account drafts take precedence over a different draft in the current browser;
+the other draft and its answers are preserved. Answer rows are keyed by draft, stable
 field ID, and field type. Saving is a patch, so removing a field never deletes its
 answers. Changes from an older open editor are preserved even if that field has
 been removed. Reintroducing its ID/type restores the saved value; changing its

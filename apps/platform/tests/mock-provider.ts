@@ -18,6 +18,7 @@ export async function mockProvider() {
   const codes = new Map<string, { nonce: string; challenge: string; variant: Variant }>();
   const refreshTokens = new Map<string, string>();
   const state = {
+    subject: "user-1",
     picture: undefined as string | undefined, pictureRequests: 0,
     issuer: "", exchanges: 0, refreshes: 0, failRefresh: false, rejectRefresh: false,
     refreshDelay: 0, shortRefresh: false, revoked: [] as string[], issuedRefreshTokens: [] as string[],
@@ -35,14 +36,14 @@ export async function mockProvider() {
       .setProtectedHeader({ alg: "RS256", typ: variant === "type" ? "JWT" : "at+jwt", kid: "test-key" })
       .setIssuer(variant === "issuer" ? "https://other-provider.example" : state.issuer)
       .setAudience(variant === "audience" ? "urn:other:resource" : resource)
-      .setSubject(variant === "subject" ? "other-user" : "user-1")
+      .setSubject(variant === "subject" ? "other-user" : state.subject)
       .setJti(randomUUID())
       .setIssuedAt(now)
       .setExpirationTime(now + (variant === "expired" ? -30 :
         variant === "near-expiry" || !nonce && state.shortRefresh ? 15 : 600))
       .sign(signing.privateKey);
     const refresh = `refresh-${randomUUID()}`;
-    refreshTokens.set(refresh, "user-1");
+    refreshTokens.set(refresh, state.subject);
     state.issuedRefreshTokens.push(refresh);
     let idToken;
     if (nonce) {
@@ -52,7 +53,7 @@ export async function mockProvider() {
         picture: state.picture || `${state.issuer}/api/picture/user-1`,
         at_hash: variant === "hash" ? "incorrect" : createHash("sha256").update(access).digest().subarray(0, 16).toString("base64url"),
       }).setProtectedHeader({ alg: "RS256", typ: "JWT", kid: "test-key" })
-        .setIssuer(state.issuer).setAudience(clientId).setSubject("user-1")
+        .setIssuer(state.issuer).setAudience(clientId).setSubject(state.subject)
         .setIssuedAt(now).setExpirationTime(now + 600)
         .sign(variant === "signature" ? other.privateKey : signing.privateKey);
     }

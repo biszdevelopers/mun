@@ -1,8 +1,18 @@
-const deadlineFormat = new Intl.DateTimeFormat("en-US", {
-  month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
-  timeZone: "UTC", timeZoneName: "short",
-});
-
 export function formatDeadline(seconds: number) {
-  return deadlineFormat.format(new Date(seconds * 1000));
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
+  }).format(new Date(seconds * 1000));
+}
+
+export function formatTimeDelta(seconds: number, now: number) {
+  const difference = seconds * 1000 - now;
+  const total = Math.floor(Math.abs(difference) / 1000);
+  const parts = [
+    [Math.floor(total / 86400), "day", "days"],
+    [Math.floor(total / 3600) % 24, "hr", "hrs"],
+    [Math.floor(total / 60) % 60, "minute", "minutes"],
+    [total % 60, "second", "seconds"],
+  ] as const;
+  const duration = parts.map(([value, singular, plural]) => `${value} ${value === 1 ? singular : plural}`).join(", ");
+  return difference < 0 ? `${duration} ago` : `In ${duration}`;
 }

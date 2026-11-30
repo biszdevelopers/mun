@@ -12,15 +12,21 @@ export const assetUrlSchema = z.url().transform((value, context) => {
 export const questionSchema = z.object({
   id: z.string().min(1).max(200),
   title: z.string().trim().min(1),
+  description: z.string().optional(),
+  extra: z.string().optional(),
+  component: z.literal("MappedInput").optional(),
+  placeTypes: z.array(z.string().regex(/^[a-z_]+$/)).min(1).max(5).optional(),
   type: z.enum(["text", "number"]),
   required: z.boolean().optional(),
-}).catchall(z.json());
+}).catchall(z.json()).refine(question => !question.component || question.type === "text", { message: "MappedInput requires a text question." });
 
 export const formDefinitionSchema = z.object({
   title: z.string().trim().min(1),
   brief: z.string().trim().min(1),
   description: z.string(),
   category: z.number().int().positive(),
+  eligibility: z.literal("member").nullable().default(null),
+  resubmit: z.boolean().default(false),
   open: z.number().int().nonnegative(),
   close: z.number().int().nonnegative(),
   questions: z.array(questionSchema).refine((questions) => new Set(questions.map(q => q.id)).size === questions.length, { message: "Question IDs must be unique." }),

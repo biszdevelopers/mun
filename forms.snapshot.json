@@ -1,0 +1,90 @@
+{
+  "e3296e5c-327b-4e08-bb66-c60eabed55b8": {
+    "title": "Form 1",
+    "brief": "Provide your school contact details and delegate numbers.",
+    "description": "## School and delegation information\n\nProvide your school's contact details and the number of delegates attending each committee.",
+    "category": 1,
+    "eligibility": null,
+    "resubmit": true,
+    "open": 1793462400,
+    "close": 1797350340,
+    "questions": [
+      {
+        "id": "school-name",
+        "title": "School Name",
+        "component": "MappedInput",
+        "placeTypes": [
+          "school",
+          "primary_school",
+          "secondary_school"
+        ],
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "school-director-email",
+        "title": "School/Director E-Mail",
+        "description": "May enter multiple.",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "delegates-ga-hrc",
+        "title": "Number of Delegates attending GA/HRC",
+        "description": "Enter 0 if none.",
+        "type": "number",
+        "required": true
+      },
+      {
+        "id": "delegates-ecosoc-dis",
+        "title": "Number of Delegates attending ECOSOC/DIS",
+        "description": "Enter 0 if none.",
+        "type": "number",
+        "required": true
+      },
+      {
+        "id": "delegates-sc",
+        "title": "Number of Delegates attending SC",
+        "description": "Enter 0 if none.",
+        "type": "number",
+        "required": true
+      }
+    ]
+  },
+  "328854b7-295d-4c41-84d4-5819ebf17dbb": {
+    "title": "Chair Application",
+    "brief": "Apply to serve as a committee chair at BISZMUN.",
+    "description": "## Become a chair\n\nShare your experience and interest in leading a committee.",
+    "category": 2,
+    "eligibility": null,
+    "resubmit": false,
+    "open": 1793462400,
+    "close": 1798732740,
+    "questions": [
+      {
+        "id": "full-name",
+        "title": "Full name",
+        "description": "Enter the name you would like us to use for your application.",
+        "extra": "Please check the spelling before continuing.",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "experience",
+        "title": "Describe your MUN experience",
+        "description": "Tell us about the conferences and committees you have participated in.",
+        "extra": "Include any previous chairing experience.",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "years-experience",
+        "title": "Years of MUN experience",
+        "description": "Enter the number of years you have participated in MUN.",
+        "extra": "Use 0 if this is your first year. Decimals are accepted.",
+        "type": "number",
+        "required": false
+      }
+    ]
+  }
+}

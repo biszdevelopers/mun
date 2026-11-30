@@ -8,9 +8,13 @@ import { NextRequest } from "next/server";
 import { GET as getDraft, PATCH as patchDraft } from "../app/api/applications/[id]/draft/route";
 import { GET as getStart, POST as postStart } from "../app/(dashboard)/applications/[id]/start/route";
 import { POST as logout } from "../app/api/auth/logout/route";
-import { startDraft, saveDraft, readDraft, findDraft } from "../app/lib/drafts/store";
+import { startDraft, saveDraft, readDraft, findDraft, submitDraft, undoSubmission } from "../app/lib/drafts/store";
+import { POST as postSubmission } from "../app/api/applications/[id]/submit/route";
+import { POST as postUndo } from "../app/(dashboard)/applications/[id]/undo/route";
+import { POST as postPlaces } from "../app/api/applications/[id]/places/[fieldId]/route";
 import { guestCookie, guestHash, GUEST_SECONDS } from "../app/lib/drafts/guest";
-import { createDemoForms, FORM_ONE_ID, CHAIR_FORM_ID } from "../app/lib/applications/demo";
+import { FORM_ONE_ID, CHAIR_FORM_ID } from "../app/lib/applications/demo";
+import { createDraftTestForms as createDemoForms } from "./draft-fixtures";
 
 const databaseUrl = process.env.TEST_DATABASE_URL || "postgresql://mun:mun@localhost:5432/mun";
 const schema = `mun_drafts_test_${randomBytes(8).toString("hex")}`;
@@ -55,6 +59,28 @@ test("Start returns 302, creates a hashed guest identity and an in-progress draf
   const stored = (await database().query("SELECT id_hash FROM guest_sessions WHERE id_hash=$1", [guestHash(cookie.value)])).rows[0];
   assert.ok(stored); assert.notEqual(stored.id_hash, cookie.value);
   assert.equal((await readDraft(FORM_ONE_ID, cookie.value)).draft.status, "in_progress");
+});
+
+test("development Start keeps the accessed host and its draft can be saved", async () => {
+  const previous = process.env.NODE_ENV;
+  try {
+    Object.assign(process.env, { NODE_ENV: "development" });
+    const devOrigin = "http://127.0.0.1:3373";
+    const response = await postStart(new NextRequest(`${devOrigin}/applications/${FORM_ONE_ID}/start`, {
+      method: "POST", headers: { host: "127.0.0.1:3373", origin: devOrigin },
+    }), context());
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get("location"), `${devOrigin}/applications/${FORM_ONE_ID}/fill`);
+    const cookie = response.cookies.get(guestCookie().name)!;
+    const saved = await patchDraft(new NextRequest(`${devOrigin}/api/applications/${FORM_ONE_ID}/draft`, {
+      method: "PATCH",
+      headers: { host: "127.0.0.1:3373", origin: devOrigin, cookie: `${cookie.name}=${cookie.value}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ answers: [{ fieldId: "full-name", type: "text", value: "Dev participant" }] }),
+    }), context());
+    assert.equal(saved.status, 200);
+  } finally {
+    if (previous === undefined) Reflect.deleteProperty(process.env, "NODE_ENV"); else Object.assign(process.env, { NODE_ENV: previous });
+  }
 });
 
 test("GET Start is non-mutating and redirects to details or an existing fill page", async () => {
@@ -152,6 +178,121 @@ test("write APIs enforce Origin and canonical errors; invalid IDs return 404", a
   const saved = await patchDraft(request(guest.token, "PATCH", { answers: [] }), context());
   assert.equal(saved.status, 200); assert.match((await saved.json()).savedAt, /Z$/);
   assert.equal((await getDraft(request(guest.token), context("invalid"))).status, 404);
+});
+
+test("submission validates active required fields, locks answers and supports configured undo", async () => {
+  const guest = await startDraft(FORM_ONE_ID, undefined);
+  await assert.rejects(submitDraft(FORM_ONE_ID, guest.token), { error: "incomplete_application", status: 400 });
+  await saveDraft(FORM_ONE_ID, guest.token, { answers: [
+    { fieldId: "full-name", type: "text", value: "  " },
+    { fieldId: "email", type: "text", value: "casey@example.test" },
+    { fieldId: "removed-question", type: "text", value: "Keep this answer" },
+  ] });
+  await assert.rejects(submitDraft(FORM_ONE_ID, guest.token), { error: "incomplete_application" });
+  await saveDraft(FORM_ONE_ID, guest.token, { answers: [{ fieldId: "full-name", type: "text", value: "Casey" }] });
+  const submitted = await Promise.all([submitDraft(FORM_ONE_ID, guest.token), submitDraft(FORM_ONE_ID, guest.token)]);
+  assert.equal(submitted[0].status, "submitted");
+  assert.ok(submitted[0].submittedAt);
+  assert.equal(submitted[0].submittedAt, submitted[1].submittedAt);
+  assert.equal((await readDraft(FORM_ONE_ID, guest.token)).readOnly, true);
+  assert.equal((await startDraft(FORM_ONE_ID, guest.token)).draft.status, "submitted");
+  await assert.rejects(saveDraft(FORM_ONE_ID, guest.token, { answers: [] }), { error: "application_submitted", status: 403 });
+  assert.equal((await undoSubmission(FORM_ONE_ID, guest.token)).status, "in_progress");
+  assert.equal((await readDraft(FORM_ONE_ID, guest.token)).readOnly, false);
+  await saveDraft(FORM_ONE_ID, guest.token, { answers: [{ fieldId: "full-name", type: "text", value: "Updated Casey" }] });
+  const resubmitted = await submitDraft(FORM_ONE_ID, guest.token);
+  assert.equal(resubmitted.status, "submitted");
+  assert.ok((await readDraft(FORM_ONE_ID, guest.token)).answers.some(answer => answer.fieldId === "removed-question" && answer.value === "Keep this answer"));
+  const stranger = await startDraft(FORM_ONE_ID, undefined);
+  await assert.rejects(undoSubmission(FORM_ONE_ID, undefined), { status: 404 });
+  assert.equal((await readDraft(FORM_ONE_ID, stranger.token)).draft.status, "in_progress");
+  catalog[FORM_ONE_ID].resubmit = false; refreshCatalog();
+  try {
+    await assert.rejects(undoSubmission(FORM_ONE_ID, guest.token), { error: "resubmit_disabled", status: 403 });
+    catalog[FORM_ONE_ID].resubmit = true;
+    catalog[FORM_ONE_ID].close = Math.floor(Date.now() / 1000) - 1; refreshCatalog();
+    await assert.rejects(undoSubmission(FORM_ONE_ID, guest.token), { error: "application_closed", status: 403 });
+    await assert.rejects(submitDraft(FORM_ONE_ID, stranger.token), { error: "application_closed", status: 403 });
+  } finally { catalog = createDemoForms(); refreshCatalog(); }
+});
+
+test("submission endpoints require confirmation and same-origin requests", async () => {
+  const guest = await startDraft(FORM_ONE_ID, undefined);
+  await saveDraft(FORM_ONE_ID, guest.token, { answers: [
+    { fieldId: "full-name", type: "text", value: "Casey" },
+    { fieldId: "email", type: "text", value: "casey@example.test" },
+  ] });
+  const submissionRequest = (confirmed: boolean, source = origin) => new NextRequest(`${origin}/api/applications/${FORM_ONE_ID}/submit`, {
+    method: "POST", headers: { origin: source, cookie: `${guestCookie().name}=${guest.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ confirm: confirmed }),
+  });
+  const unconfirmed = await postSubmission(submissionRequest(false), context());
+  assert.equal(unconfirmed.status, 400);
+  assert.equal((await unconfirmed.json()).error, "confirmation_required");
+  assert.equal((await postSubmission(submissionRequest(true, "https://other.test"), context())).status, 403);
+  const response = await postSubmission(submissionRequest(true), context());
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("location"), null);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const result = await response.json();
+  assert.equal(result.code, 200);
+  assert.equal(result.draft.status, "submitted");
+  assert.ok(result.draft.submittedAt);
+  const malformed = submissionRequest(true);
+  const invalid = new NextRequest(malformed.url, { method: "POST", headers: malformed.headers, body: "{" });
+  assert.equal((await postSubmission(invalid, context())).status, 400);
+  assert.equal((await postUndo(submissionRequest(true, "https://other.test"), context())).status, 403);
+  assert.equal((await postUndo(submissionRequest(true), context())).status, 303);
+  assert.equal((await findDraft(FORM_ONE_ID, guest.token))?.status, "in_progress");
+});
+
+test("required numbers accept zero when submitting", async () => {
+  catalog[FORM_ONE_ID].questions = [{ id: "count", title: "Count", type: "number", required: true }]; refreshCatalog();
+  try {
+    const guest = await startDraft(FORM_ONE_ID, undefined);
+    await saveDraft(FORM_ONE_ID, guest.token, { answers: [{ fieldId: "count", type: "number", value: null }] });
+    await assert.rejects(submitDraft(FORM_ONE_ID, guest.token), { error: "incomplete_application" });
+    await saveDraft(FORM_ONE_ID, guest.token, { answers: [{ fieldId: "count", type: "number", value: 0 }] });
+    assert.equal((await submitDraft(FORM_ONE_ID, guest.token)).status, "submitted");
+  } finally { catalog = createDemoForms(); refreshCatalog(); }
+});
+
+test("location search requires an editable owned draft and uses the form's filters", async () => {
+  const fetch = globalThis.fetch;
+  const key = process.env.GOOGLE_PLACES_API_KEY;
+  catalog[FORM_ONE_ID].questions[0].component = "MappedInput";
+  catalog[FORM_ONE_ID].questions[0].placeTypes = ["school"];
+  refreshCatalog();
+  process.env.GOOGLE_PLACES_API_KEY = "test-only-key";
+  globalThis.fetch = async (url, init) => {
+    if (String(url).startsWith("https://places.googleapis.com/")) {
+      assert.deepEqual(JSON.parse(String(init?.body)).includedPrimaryTypes, ["school"]);
+      return Response.json({ suggestions: [] });
+    }
+    return fetch(url, init);
+  };
+  const locationContext = { params: Promise.resolve({ id: FORM_ONE_ID, fieldId: "full-name" }) };
+  try {
+    assert.equal((await postPlaces(request(undefined, "POST", { query: "Basis" }), locationContext)).status, 401);
+    const guest = await startDraft(FORM_ONE_ID, undefined);
+    assert.equal((await postPlaces(request(guest.token, "POST", { query: "Basis" }, "https://other.test"), locationContext)).status, 403);
+    assert.equal((await postPlaces(request(guest.token, "POST", { query: "" }), locationContext)).status, 400);
+    const response = await postPlaces(request(guest.token, "POST", { query: "Basis", placeTypes: ["restaurant"] }), locationContext);
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).suggestions, []);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal((await postPlaces(request(guest.token, "POST", { query: "Basis" }), { params: Promise.resolve({ id: FORM_ONE_ID, fieldId: "grade" }) })).status, 404);
+    await saveDraft(FORM_ONE_ID, guest.token, { answers: [
+      { fieldId: "full-name", type: "text", value: "Basis" },
+      { fieldId: "email", type: "text", value: "casey@example.test" },
+    ] });
+    await submitDraft(FORM_ONE_ID, guest.token);
+    assert.equal((await postPlaces(request(guest.token, "POST", { query: "Basis" }), locationContext)).status, 403);
+  } finally {
+    globalThis.fetch = fetch;
+    if (key === undefined) delete process.env.GOOGLE_PLACES_API_KEY; else process.env.GOOGLE_PLACES_API_KEY = key;
+    catalog = createDemoForms(); refreshCatalog();
+  }
 });
 
 test("Basis logout leaves the guest cookie and draft intact", async () => {

@@ -4,11 +4,28 @@ import { FormCatalogCache, FORM_TTL_MS, FORM_SWEEP_MS } from "../app/lib/applica
 import { createDemoForms, FORM_ONE_ID, CHAIR_FORM_ID } from "../app/lib/applications/demo";
 import { assetUrlSchema, formCatalogSchema } from "../app/lib/applications/schema";
 import { availableApplications, getApplication } from "../app/lib/applications/store";
-import { formatDeadline } from "../app/lib/applications/dates";
+import { formatDeadline, formatTimeDelta } from "../app/lib/applications/dates";
 import { parseSettings } from "../app/lib/settings/schema";
 
 const settings = parseSettings('application:\n  "1": {label: Academic application, icon: form}\n  "2": {label: Other application, icon: star}');
 const applications = () => Object.entries(createDemoForms()).map(([id, form]) => ({ ...form, id }));
+
+test("form eligibility defaults to everyone and only accepts member or null", () => {
+  const catalog = createDemoForms();
+  const { eligibility, ...legacy } = catalog[FORM_ONE_ID];
+  assert.equal(formCatalogSchema.parse({ [FORM_ONE_ID]: legacy })[FORM_ONE_ID].eligibility, null);
+  assert.equal(formCatalogSchema.parse(catalog)[FORM_ONE_ID].eligibility, null);
+  catalog[FORM_ONE_ID].eligibility = "member";
+  assert.equal(formCatalogSchema.parse(catalog)[FORM_ONE_ID].eligibility, "member");
+  assert.equal(formCatalogSchema.safeParse({ [FORM_ONE_ID]: { ...legacy, eligibility: "everyone" } }).success, false);
+});
+
+test("resubmit defaults to false and only accepts boolean values", () => {
+  const { resubmit, ...legacy } = createDemoForms()[FORM_ONE_ID];
+  assert.equal(formCatalogSchema.parse({ [FORM_ONE_ID]: legacy })[FORM_ONE_ID].resubmit, false);
+  assert.equal(formCatalogSchema.parse({ [FORM_ONE_ID]: { ...legacy, resubmit: true } })[FORM_ONE_ID].resubmit, true);
+  assert.equal(formCatalogSchema.safeParse({ [FORM_ONE_ID]: { ...legacy, resubmit: "true" } }).success, false);
+});
 
 test("UUID catalog preserves Markdown and extra question metadata", () => {
   const catalog = createDemoForms();
@@ -53,6 +70,7 @@ test("concurrent misses share one catalog load", async () => {
 });
 
 test("expiry reloads definitions and removes forms deleted from the source", async () => {
+  assert.equal(FORM_TTL_MS, 10 * 60_000);
   let now = 0, loads = 0;
   const cache = new FormCatalogCache(async () => {
     const catalog = createDemoForms();
@@ -133,6 +151,38 @@ test("local demos work without a form asset URL and do not depend on settings sy
   }
 });
 
+test("development loads remote forms every time and does not reuse local definitions", async () => {
+  const original = { NODE_ENV: process.env.NODE_ENV, FORMS_SYNC: process.env.FORMS_SYNC, JSON_SOURCE_FORMS: process.env.JSON_SOURCE_FORMS };
+  const fetch = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = async () => {
+    requests++;
+    const catalog = createDemoForms();
+    catalog[FORM_ONE_ID].title = `Remote ${requests}`;
+    return Response.json(catalog);
+  };
+  Object.assign(process.env, { NODE_ENV: "production", FORMS_SYNC: "remote", JSON_SOURCE_FORMS: "https://assets.bisz.dev/dev-cache-test.json" });
+  try {
+    assert.equal((await getApplication(FORM_ONE_ID))?.title, "Remote 1");
+    assert.equal((await getApplication(FORM_ONE_ID))?.title, "Remote 1");
+    Object.assign(process.env, { NODE_ENV: "development" });
+    assert.equal((await getApplication(FORM_ONE_ID))?.title, "Remote 2");
+    assert.equal((await getApplication(FORM_ONE_ID))?.title, "Remote 3");
+    await Promise.all([getApplication(FORM_ONE_ID), getApplication(FORM_ONE_ID)]);
+    assert.equal(requests, 5);
+    process.env.FORMS_SYNC = "local";
+    const first = await getApplication(FORM_ONE_ID);
+    first!.questions[0].title = "Changed copy";
+    assert.equal((await getApplication(FORM_ONE_ID))?.questions[0].title, "School Name");
+    assert.equal(requests, 5);
+  } finally {
+    globalThis.fetch = fetch;
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
+
 test("changing form sources invalidates the process cache", async () => {
   const original = { ...process.env };
   const fetch = globalThis.fetch;
@@ -154,11 +204,37 @@ test("changing form sources invalidates the process cache", async () => {
   }
 });
 
-test("deadlines use the conference timezone and a human-readable date", () => {
-  const label = formatDeadline(createDemoForms()[FORM_ONE_ID].close);
-  assert.match(label, /December 15, 2026/);
-  assert.match(label, /3:59 PM/);
-  assert.match(label, /UTC/);
+test("deadlines keep English formatting and use the local timezone, including date rollover", () => {
+  const original = process.env.TZ;
+  const forms = createDemoForms();
+  const cases = [
+    ["UTC", forms[FORM_ONE_ID].close, "December 15, 2026", "3:59 PM", "UTC"],
+    ["Asia/Shanghai", forms[FORM_ONE_ID].close, "December 15, 2026", "11:59 PM", "GMT+8"],
+    ["America/New_York", forms[FORM_ONE_ID].close, "December 15, 2026", "10:59 AM", "EST"],
+    ["Pacific/Kiritimati", forms[CHAIR_FORM_ID].close, "January 1, 2027", "5:59 AM", "GMT+14"],
+    ["America/New_York", Date.parse("2026-07-01T00:00:00Z") / 1000, "June 30, 2026", "8:00 PM", "EDT"],
+  ] as const;
+  try {
+    for (const [timeZone, seconds, date, time, zone] of cases) {
+      process.env.TZ = timeZone;
+      const label = formatDeadline(seconds);
+      assert.equal(label, `${date} at ${time}`, timeZone);
+      assert.ok(!label.includes(zone), `${timeZone}: redundant timezone suffix`);
+    }
+  } finally {
+    if (original === undefined) delete process.env.TZ; else process.env.TZ = original;
+  }
+});
+
+test("time differences show every unit, count down across unit boundaries, and handle elapsed times", () => {
+  const target = Date.parse("2026-12-15T15:59:00Z");
+  const seconds = target / 1000;
+  assert.equal(formatTimeDelta(seconds, target - 90061000), "In 1 day, 1 hr, 1 minute, 1 second");
+  assert.equal(formatTimeDelta(seconds, target - 90062000), "In 1 day, 1 hr, 1 minute, 2 seconds");
+  assert.equal(formatTimeDelta(seconds, target - 86400000), "In 1 day, 0 hrs, 0 minutes, 0 seconds");
+  assert.equal(formatTimeDelta(seconds, target - 86399000), "In 0 days, 23 hrs, 59 minutes, 59 seconds");
+  assert.equal(formatTimeDelta(seconds, target), "In 0 days, 0 hrs, 0 minutes, 0 seconds");
+  assert.equal(formatTimeDelta(seconds, target + 1000), "0 days, 0 hrs, 0 minutes, 1 second ago");
 });
 
 

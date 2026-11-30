@@ -4,4 +4,4 @@
 .hint { margin: 0 0 0.25rem; color: var(--page-muted); font-size: var(--text-caption); font-family: inherit; line-height: 1.6; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .saveStatus { margin: 0; color: var(--page-muted); font-family: inherit; font-size: var(--text-caption); }
-.error { margin-top: 1rem; color: var(--page-foreground); font-size: var(--text-caption); }
+.error { margin-top: 1rem; color: light-dark(#b91c1c, #f87171); font-size: var(--text-caption); }

@@ -8,6 +8,7 @@
   background: var(--page-surface);
   color: var(--page-foreground);
   font: inherit;
+  font-family: var(--font-noto-serif, Georgia), serif;
   font-size: 1rem;
   transition: border-color 120ms ease;
 }

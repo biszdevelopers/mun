@@ -1,6 +1,6 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { Pool } from "pg";
 import { database } from "@biszmun/storage";
@@ -15,6 +15,12 @@ import { GET as pictureEndpoint } from "../app/api/auth/picture/route";
 import { authConfig, cookieSettings } from "../app/lib/auth/config";
 import { completeLogin, endSession, getSession } from "../app/lib/auth/session";
 import { AuthStore, authStore, hash } from "../app/lib/auth/store";
+import { FORM_ONE_ID } from "../app/lib/applications/demo";
+import { createDraftTestForms as createDemoForms } from "./draft-fixtures";
+import { startDraft, readDraft, saveDraft, findDraft, submitDraft, undoSubmission } from "../app/lib/drafts/store";
+import { POST as startApplication } from "../app/(dashboard)/applications/[id]/start/route";
+import { GET as readApplication, PATCH as saveApplication } from "../app/api/applications/[id]/draft/route";
+import { guestCookie, guestHash } from "../app/lib/drafts/guest";
 import { clientId, clientSecret, mockProvider, profilePng, resource, scopes, type Variant } from "./mock-provider";
 
 const databaseUrl = process.env.TEST_DATABASE_URL || "postgresql://mun:mun@localhost:5432/mun";
@@ -66,6 +72,127 @@ async function signedIn(variant: Variant = "valid") {
   const pending = await begin(variant);
   return completeLogin(pending.id, pending.callbackUrl);
 }
+
+test("member forms require a valid Basis session to start, read and save", async () => {
+  const cookie = await signedIn();
+  const original = { FORMS_SYNC: process.env.FORMS_SYNC, JSON_SOURCE_FORMS: process.env.JSON_SOURCE_FORMS };
+  const fetch = globalThis.fetch;
+  const url = "https://assets.bisz.dev/member-test.json";
+  const catalog = createDemoForms();
+  catalog[FORM_ONE_ID].eligibility = "member";
+  Object.assign(process.env, { FORMS_SYNC: "remote", JSON_SOURCE_FORMS: url });
+  globalThis.fetch = async (input, init) => String(input) === url ? Response.json(catalog) : fetch(input, init);
+  const context = { params: Promise.resolve({ id: FORM_ONE_ID }) };
+  function draftRequest(method: string, guest?: string, session?: string) {
+    return new NextRequest(`${origin}/api/applications/${FORM_ONE_ID}/draft`, {
+      method,
+      headers: {
+        origin, "Content-Type": "application/json",
+        cookie: [guest && `${guestCookie().name}=${guest}`, session && `${cookieSettings().session}=${session}`].filter(Boolean).join("; "),
+      },
+      ...(method === "PATCH" ? { body: JSON.stringify({ answers: [] }) } : {}),
+    });
+  }
+  try {
+    assert.equal((await startApplication(draftRequest("POST"), context)).status, 401);
+    await assert.rejects(startDraft(FORM_ONE_ID, undefined, "forged"), { status: 401 });
+    const started = await startApplication(draftRequest("POST", undefined, cookie), context);
+    assert.equal(started.status, 302);
+    const guest = started.cookies.get(guestCookie().name)!.value;
+    assert.equal((await readApplication(draftRequest("GET", guest), context)).status, 401);
+    assert.equal((await saveApplication(draftRequest("PATCH", guest), context)).status, 401);
+    assert.equal((await readApplication(draftRequest("GET", guest, cookie), context)).status, 200);
+    assert.equal((await saveApplication(draftRequest("PATCH", guest, cookie), context)).status, 200);
+    await endSession(cookie);
+    await assert.rejects(readDraft(FORM_ONE_ID, guest, cookie), { status: 401 });
+    await assert.rejects(saveDraft(FORM_ONE_ID, guest, { answers: [] }, cookie), { status: 401 });
+  } finally {
+    globalThis.fetch = fetch;
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
+
+test("drafts prefer the account, claim guest fallbacks, and survive missing browser cookies", async () => {
+  const original = { FORMS_SYNC: process.env.FORMS_SYNC, JSON_SOURCE_FORMS: process.env.JSON_SOURCE_FORMS };
+  const fetch = globalThis.fetch;
+  const formId = randomUUID();
+  const newFormId = randomUUID();
+  const raceFormId = randomUUID();
+  const url = `https://assets.bisz.dev/${formId}.json`;
+  const form = createDemoForms()[FORM_ONE_ID];
+  Object.assign(process.env, { FORMS_SYNC: "remote", JSON_SOURCE_FORMS: url });
+  globalThis.fetch = async (input, init) => String(input) === url
+    ? Response.json({ [formId]: form, [newFormId]: form, [raceFormId]: form }) : fetch(input, init);
+  const context = { params: Promise.resolve({ id: formId }) };
+  const answer = (value: string) => ({ answers: [{ fieldId: "full-name", type: "text", value }] });
+  try {
+    const guest = await startDraft(formId, undefined);
+    await saveDraft(formId, guest.token, answer("Guest answer"));
+    const cookie = await signedIn();
+    assert.equal((await readDraft(formId, guest.token, cookie)).answers[0].value, "Guest answer");
+    assert.equal((await database().query("SELECT user_id FROM application_drafts WHERE id=$1", [guest.draft.id])).rows[0].user_id, "user-1");
+    for (const token of [undefined, "forged", randomBytes(32).toString("base64url")]) {
+      assert.equal((await findDraft(formId, token, cookie))?.id, guest.draft.id);
+      assert.equal((await readDraft(formId, token, cookie)).draft.id, guest.draft.id);
+      await saveDraft(formId, token, answer("Account answer"), cookie);
+    }
+    const apiRequest = (method: string) => new NextRequest(`${origin}/api/applications/${formId}/draft`, {
+      method, headers: { origin, cookie: `${cookieSettings().session}=${cookie}`, "Content-Type": "application/json" },
+      ...(method === "PATCH" ? { body: JSON.stringify(answer("API answer")) } : {}),
+    });
+    assert.equal((await saveApplication(apiRequest("PATCH"), context)).status, 200);
+    const read = await readApplication(apiRequest("GET"), context);
+    assert.equal(read.status, 200);
+    assert.equal((await read.json()).answers[0].value, "API answer");
+    assert.equal(read.headers.get("set-cookie"), null);
+    assert.equal((await startDraft(formId, undefined, cookie)).draft.id, guest.draft.id);
+    await database().query("UPDATE guest_sessions SET expires_at=now()-interval '1 second' WHERE id_hash=$1", [guestHash(guest.token)]);
+    assert.equal((await readDraft(formId, guest.token, cookie)).draft.id, guest.draft.id);
+    await saveDraft(formId, guest.token, answer("After expiry"), cookie);
+
+    const otherGuest = await startDraft(formId, undefined);
+    await saveDraft(formId, otherGuest.token, answer("Separate browser answer"));
+    assert.equal((await readDraft(formId, otherGuest.token, cookie)).draft.id, guest.draft.id);
+    await saveDraft(formId, otherGuest.token, answer("User wins"), cookie);
+    assert.equal((await readDraft(formId, otherGuest.token)).answers[0].value, "Separate browser answer");
+    assert.equal((await database().query("SELECT user_id FROM application_drafts WHERE id=$1", [otherGuest.draft.id])).rows[0].user_id, null);
+    const starts = await Promise.all(Array.from({ length: 6 }, () => startDraft(newFormId, undefined, cookie)));
+    assert.equal(new Set(starts.map(result => result.draft.id)).size, 1);
+
+    mock.state.subject = "user-2";
+    const secondCookie = await signedIn();
+    mock.state.subject = "user-1";
+    const linked = await startDraft(newFormId, starts[0].token, cookie);
+    await assert.rejects(readDraft(newFormId, linked.token, secondCookie), { status: 404 });
+    const second = await startDraft(newFormId, linked.token, secondCookie);
+    assert.notEqual(second.draft.id, linked.draft.id);
+    assert.notEqual(second.token, linked.token);
+    assert.equal((await findDraft(newFormId, undefined, secondCookie))?.id, second.draft.id);
+    assert.equal((await findDraft(newFormId, undefined, cookie))?.id, linked.draft.id);
+    await saveDraft(formId, undefined, { answers: [{ fieldId: "email", type: "text", value: "casey@example.test" }] }, cookie);
+    assert.equal((await submitDraft(formId, undefined, cookie)).status, "submitted");
+    assert.equal((await readDraft(formId, undefined, cookie)).readOnly, true);
+    assert.equal((await undoSubmission(formId, undefined, cookie)).status, "in_progress");
+
+    const raceGuest = await startDraft(raceFormId, undefined);
+    const claims = await Promise.all([
+      startDraft(raceFormId, raceGuest.token, cookie),
+      startDraft(raceFormId, raceGuest.token, secondCookie),
+    ]);
+    assert.notEqual(claims[0].draft.id, claims[1].draft.id);
+    assert.equal(claims.filter(result => result.draft.id === raceGuest.draft.id).length, 1);
+    await database().query(await readFile(new URL("../../../packages/storage/schema.sql", import.meta.url), "utf8"));
+    assert.equal((await readDraft(formId, undefined, cookie)).answers[0].value, "User wins");
+  } finally {
+    mock.state.subject = "user-1";
+    globalThis.fetch = fetch;
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
 
 test("login requests the configured audience, standard scopes, nonce and S256 PKCE", async () => {
   const { response, url } = await begin();

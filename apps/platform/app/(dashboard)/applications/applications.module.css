@@ -1,3 +1,7 @@
+.timezoneNotice {
+  margin-bottom: 1.25rem;
+}
+
 .list {
   display: grid;
   gap: 0.875rem;
@@ -7,6 +11,7 @@
 }
 
 .card {
+  position: relative;
   color: inherit;
   text-decoration: none;
   transition: border-color 120ms ease, background-color 120ms ease;
@@ -19,6 +24,9 @@
   border-radius: 8px;
   background: var(--page-surface);
 }
+
+.cardLink { color: inherit; text-decoration: none; }
+.cardLink::after { position: absolute; inset: 0; border-radius: 8px; content: ""; }
 
 .icon {
   display: grid;
@@ -51,7 +59,9 @@
 }
 
 .deadline {
-  max-width: 16rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   margin: 0;
   color: var(--page-muted);
   font-family: inherit;
@@ -60,8 +70,14 @@
   text-align: right;
 }
 
-.deadline time {
-  display: block;
+.eligibility {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--page-border);
+  border-radius: 4px;
+  color: var(--page-muted);
+  font-size: 0.75rem;
 }
 
 .empty {
@@ -87,17 +103,16 @@
     padding: 1rem;
   }
 
-  .deadline time {
-    display: inline;
-  }
-
   .deadline {
-    grid-column: 2;
-    max-width: none;
-    text-align: left;
+    grid-column: 1 / -1;
+    justify-self: end;
   }
 }
 
-.card:hover { border-color: var(--page-accent); background: var(--page-soft); }
-.card:focus-visible { outline: 2px solid var(--color-un); outline-offset: 3px; }
+.card:hover {
+  border-color: color-mix(in srgb, var(--page-border), var(--page-accent));
+  background: color-mix(in srgb, var(--page-surface), var(--page-soft));
+}
+.cardLink:focus-visible { outline: none; }
+.cardLink:focus-visible::after { outline: 2px solid var(--color-un); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } }

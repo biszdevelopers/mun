@@ -28,11 +28,16 @@ CREATE TABLE IF NOT EXISTS application_drafts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   guest_id text NOT NULL REFERENCES guest_sessions(id_hash),
   form_id uuid NOT NULL,
-  status text NOT NULL DEFAULT 'in_progress' CHECK (status = 'in_progress'),
+  status text NOT NULL DEFAULT 'in_progress' CHECK (status IN ('in_progress', 'submitted')),
   started_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (guest_id, form_id)
 );
+ALTER TABLE application_drafts ADD COLUMN IF NOT EXISTS user_id text;
+ALTER TABLE application_drafts ADD COLUMN IF NOT EXISTS submitted_at timestamptz;
+ALTER TABLE application_drafts DROP CONSTRAINT IF EXISTS application_drafts_status_check;
+ALTER TABLE application_drafts ADD CONSTRAINT application_drafts_status_check CHECK (status IN ('in_progress', 'submitted'));
+CREATE UNIQUE INDEX IF NOT EXISTS application_drafts_user_form ON application_drafts (user_id, form_id) WHERE user_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS draft_answers (
   draft_id uuid NOT NULL REFERENCES application_drafts(id) ON DELETE CASCADE,
   field_id text NOT NULL,
