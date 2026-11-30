@@ -2,10 +2,11 @@ import "server-only";
 
 import { APIError } from "@basis/schema/api";
 import { z } from "zod";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { getSettings } from "../settings";
 import type { PlatformSettings } from "../settings/schema";
 import { FormCatalogCache } from "./cache";
-import { createDemoForms } from "./demo";
 import { assetUrlSchema, formCatalogSchema, type Application } from "./schema";
 
 const runtime = globalThis as typeof globalThis & {
@@ -17,7 +18,7 @@ function formCache() {
   const url = mode === "remote" ? assetUrlSchema.parse(process.env.JSON_SOURCE_FORMS) : undefined;
   const source = url || "local";
   const load = async () => {
-    if (!url) return createDemoForms();
+    if (!url) return JSON.parse(await readFile(path.resolve(process.cwd(), "../../forms.snapshot.json"), "utf8"));
     const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(3000), cache: "no-store" });
     if (!response.ok) {
       await response.body?.cancel();

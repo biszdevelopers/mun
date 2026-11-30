@@ -19,7 +19,7 @@ export function MappedInput({ value, onValueChange, endpoint, readOnly, disabled
   const [status, setStatus] = useState("Type to search for a location.");
   const [error, setError] = useState(false);
   const [selected, setSelected] = useState<string>();
-  const visible = open && !readOnly && !disabled;
+  const visible = open && !readOnly && !disabled && props["aria-invalid"] !== true && props["aria-invalid"] !== "true";
 
   useEffect(() => {
     setSuggestions([]);
@@ -90,7 +90,6 @@ export function MappedInput({ value, onValueChange, endpoint, readOnly, disabled
             </li>
           ))}
         </ul>
-        {suggestions.length > 0 && <div className={styles.attribution} translate="no">Google Maps</div>}
       </div>
     </div>
   );

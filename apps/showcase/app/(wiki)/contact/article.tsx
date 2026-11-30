@@ -10,11 +10,10 @@ export const articleMetadata = {
 export default function Article() {
   return (
     <WikiArticle metadata={articleMetadata}>
+      <h2>Response</h2>
       <p>
-        Get in touch with the BISZ MUN Club for conference enquiries, or contact
-        Devclub and IT Support for help with the website.
+        Email is <i>typically</i> reacable. We will try our best to respond to questions as soon as possible!
       </p>
-
       <h2>Leaders of BISZ MUN Club</h2>
       <p>
         <strong>Emma Lin</strong>

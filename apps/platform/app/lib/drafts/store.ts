@@ -4,11 +4,31 @@ import { APIError } from "@basis/schema/api";
 import { database } from "@biszmun/storage";
 import { z } from "zod";
 import { getApplication } from "../applications/store";
-import type { Application } from "../applications/schema";
+import type { Application, Question } from "../applications/schema";
+import { questionValueSchema } from "../applications/validation";
 import { getSession } from "../auth/session";
 import type { PoolClient } from "pg";
 import { ensureGuest, guestId, renewGuest } from "./guest";
-import { saveDraftSchema, type DraftData, type DraftInfo } from "./schema";
+import { saveDraftSchema, type DraftAnswer, type DraftData, type DraftInfo } from "./schema";
+
+function validateAnswer(question: Question, answer: DraftAnswer) {
+  const result = questionValueSchema(question).safeParse(answer.value);
+  if (!result.success) throw new APIError("invalid_answer", `${question.title}: ${result.error.issues[0].message}`, 400);
+}
+
+async function loadAnswers(db: PoolClient, draftId: string, form: Application) {
+  const rows = (await db.query("SELECT * FROM draft_answers WHERE draft_id=$1", [draftId])).rows;
+  for (const question of form.questions.filter(question => question.type === "multiple")) {
+    if (rows.some(answer => answer.field_id === question.id && answer.field_type === "multiple")) continue;
+    const legacy = rows.find(answer => answer.field_id === question.id && answer.field_type === "text");
+    if (legacy?.text_value) {
+      const migrated = await db.query(`INSERT INTO draft_answers(draft_id,field_id,field_type,text_values) VALUES($1,$2,'multiple',$3)
+        ON CONFLICT(draft_id,field_id,field_type) DO NOTHING RETURNING *`, [draftId, question.id, [legacy.text_value]]);
+      rows.push(...migrated.rows);
+    }
+  }
+  return rows;
+}
 
 type DraftRow = { user_id: string | null; guest_id: string; id: string; form_id: string; status: DraftInfo["status"]; submitted_at: Date | null; started_at: Date; updated_at: Date };
 function info(row: DraftRow): DraftInfo {
@@ -94,12 +114,11 @@ export async function readDraft(formId: string, token: string | undefined, sessi
       if (!user && !guest) throw guestExpired();
       throw new APIError("draft_not_found", "Start this application before filling it in.", 404);
     }
-    const answers = await db.query("SELECT field_id,field_type,text_value,number_value FROM draft_answers WHERE draft_id=$1", [row.id]);
+    const answers = await loadAnswers(db, row.id, form);
     return {
       draft: info(row), readOnly: row.status === "submitted" || !isOpen(form),
-      answers: answers.rows.map((answer) => answer.field_type === "text"
-        ? { fieldId: answer.field_id, type: "text", value: answer.text_value }
-        : { fieldId: answer.field_id, type: "number", value: answer.number_value }),
+      answers: answers.map((answer) => ({ fieldId: answer.field_id, type: answer.field_type,
+        value: answer.field_type === "number" ? answer.number_value : ["multiple", "multiselect"].includes(answer.field_type) ? answer.text_values : answer.text_value })),
     };
   });
 }
@@ -119,9 +138,12 @@ export async function saveDraft(formId: string, token: string | undefined, input
     // Patch by stable ID and type, including fields removed while an editor was
     // open. Never replace the answer set or delete answers absent from a request.
     for (const answer of answers) {
-      await db.query(`INSERT INTO draft_answers(draft_id,field_id,field_type,text_value,number_value) VALUES($1,$2,$3,$4,$5)
-        ON CONFLICT(draft_id,field_id,field_type) DO UPDATE SET text_value=$4,number_value=$5`,
-      [row.id, answer.fieldId, answer.type, answer.type === "text" ? answer.value : null, answer.type === "number" ? answer.value : null]);
+      const question = form.questions.find(question => question.id === answer.fieldId && question.type === answer.type);
+      if (question) validateAnswer(question, answer);
+      await db.query(`INSERT INTO draft_answers(draft_id,field_id,field_type,text_value,number_value,text_values) VALUES($1,$2,$3,$4,$5,$6)
+        ON CONFLICT(draft_id,field_id,field_type) DO UPDATE SET text_value=$4,number_value=$5,text_values=$6`,
+      [row.id, answer.fieldId, answer.type, ["text", "radio"].includes(answer.type) ? answer.value : null,
+        answer.type === "number" ? answer.value : null, ["multiple", "multiselect"].includes(answer.type) ? answer.value : null]);
     }
     const updated = await db.query<DraftRow>("UPDATE application_drafts SET updated_at=now() WHERE id=$1 RETURNING *", [row.id]);
     return { savedAt: updated.rows[0].updated_at.toISOString() };
@@ -135,11 +157,17 @@ export async function submitDraft(formId: string, token: string | undefined, ses
     if (!row) throw new APIError("draft_not_found", "Start this application before submitting it.", 404);
     if (row.status === "submitted") return info(row);
     requireOpen(form);
-    const answers = (await db.query("SELECT field_id,field_type,text_value,number_value FROM draft_answers WHERE draft_id=$1", [row.id])).rows;
+    const answers = await loadAnswers(db, row.id, form);
+    for (const question of form.questions) {
+      const answer = answers.find(answer => answer.field_id === question.id && answer.field_type === question.type);
+      if (answer) validateAnswer(question, { fieldId: question.id, type: question.type,
+        value: question.type === "number" ? answer.number_value : ["multiple", "multiselect"].includes(question.type) ? answer.text_values : answer.text_value } as DraftAnswer);
+    }
     const missing = form.questions.filter(question => question.required && !answers.some(answer =>
       answer.field_id === question.id && answer.field_type === question.type &&
-      (question.type === "text" ? Boolean(answer.text_value?.trim()) : answer.number_value !== null)));
-    if (missing.length) throw new APIError("incomplete_application", `Complete the required fields before submitting: ${missing.map(question => question.title).join(", ")}.`, 400);
+      (["text", "radio"].includes(question.type) ? Boolean(answer.text_value?.trim()) : question.type === "number"
+        ? answer.number_value !== null : Boolean(answer.text_values?.some((value: string) => value.trim())))));
+    if (missing.length) throw new APIError("incomplete_application", "Complete all required fields.", 400);
     const submitted = await db.query<DraftRow>("UPDATE application_drafts SET status='submitted',submitted_at=now(),updated_at=now() WHERE id=$1 RETURNING *", [row.id]);
     return info(submitted.rows[0]);
   });

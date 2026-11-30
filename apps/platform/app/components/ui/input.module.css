@@ -14,5 +14,12 @@
 }
 .input:focus-visible { outline: 2px solid var(--color-un); outline-offset: 2px; }
 .input[aria-invalid="true"] { border-color: #dc5555; }
+.input[aria-invalid="true"]:focus-visible { outline-color: #dc5555; }
 .input:read-only { opacity: 0.75; }
+.counterRoot { position: relative; min-width: 0; width: 100%; }
+.withCounter { padding-right: 4rem; }
+.counter { position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--page-muted); font-family: sans-serif; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.counter[data-over-limit="true"] { color: light-dark(#b91c1c, #f87171); }
+.textareaWithCounter { padding-bottom: 2.25rem; }
+.textareaCounter { top: auto; bottom: 0.625rem; right: 1.25rem; transform: none; padding-inline: 0.25rem; background: var(--page-surface); }
 @media (prefers-reduced-motion: reduce) { .input { transition: none; } }

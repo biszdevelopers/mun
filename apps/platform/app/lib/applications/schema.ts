@@ -14,11 +14,16 @@ export const questionSchema = z.object({
   title: z.string().trim().min(1),
   description: z.string().optional(),
   extra: z.string().optional(),
-  component: z.literal("MappedInput").optional(),
+  component: z.enum(["MappedInput", "Textarea"]).optional(),
   placeTypes: z.array(z.string().regex(/^[a-z_]+$/)).min(1).max(5).optional(),
-  type: z.enum(["text", "number"]),
+  type: z.enum(["text", "number", "multiple", "radio", "multiselect"]),
+  options: z.array(z.string().min(1)).min(1).refine(options => new Set(options).size === options.length).optional(),
+  maxSelections: z.number().int().positive().optional(),
+  maxLength: z.number().int().positive().optional(),
   required: z.boolean().optional(),
-}).catchall(z.json()).refine(question => !question.component || question.type === "text", { message: "MappedInput requires a text question." });
+}).catchall(z.json())
+  .refine(question => !question.component || question.type === "text", { message: "Input components require a text question." })
+  .refine(question => !["radio", "multiselect"].includes(question.type) || Boolean(question.options), { message: "Choice questions require options." });
 
 export const formDefinitionSchema = z.object({
   title: z.string().trim().min(1),

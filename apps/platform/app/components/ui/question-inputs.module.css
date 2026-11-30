@@ -1,0 +1,16 @@
+.multiple { display: grid; gap: 0.75rem; }
+.row { display: flex; align-items: start; gap: 0.625rem; }
+.entry { flex: 1; min-width: 0; }
+.remove, .add { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border: 1px solid var(--page-border); border-radius: 6px; background: var(--page-surface); color: var(--page-foreground); cursor: pointer; transition: background-color 120ms ease; }
+.remove { width: 42px; min-height: 42px; }
+.add { justify-self: start; min-height: 36px; padding: 0.5rem 0.75rem; font: inherit; font-size: var(--text-caption); }
+.remove:hover, .add:hover { background: var(--page-soft); }
+.remove:focus-visible, .add:focus-visible { outline: 2px solid var(--color-un); outline-offset: 2px; }
+.choices { display: grid; gap: 0.75rem; }
+.choice { display: flex; align-items: center; gap: 0.625rem; width: fit-content; font-size: var(--text-caption); }
+.choice input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--color-un); cursor: pointer; }
+.choice input:disabled { cursor: default; }
+.choices[aria-invalid="true"] input { outline: 1px solid light-dark(#b91c1c, #f87171); outline-offset: 2px; }
+.choice:has(input:disabled) { opacity: 0.6; }
+.textarea { min-height: 10rem; resize: vertical; line-height: 1.6; }
+@media (prefers-reduced-motion: reduce) { .remove, .add { transition: none; } }

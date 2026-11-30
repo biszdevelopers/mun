@@ -24,9 +24,11 @@
       {
         "id": "school-director-email",
         "title": "School/Director E-Mail",
-        "description": "May enter multiple.",
-        "type": "text",
-        "required": true
+        "description": "Add one or more email addresses. These are important for identification, future contact, and MyBISZMUN platform account.",
+        "type": "multiple",
+        "required": true,
+        "maxLength": 254,
+        "extra": "You may use school or personal email addresses. Personal email is preferred because school email may not be supported or may have restrictions."
       },
       {
         "id": "delegates-ga-hrc",
@@ -63,27 +65,105 @@
     "questions": [
       {
         "id": "full-name",
-        "title": "Full name",
-        "description": "Enter the name you would like us to use for your application.",
-        "extra": "Please check the spelling before continuing.",
+        "title": "Name",
         "type": "text",
+        "maxLength": 100,
+        "required": true,
+        "description": "Your name and email are important for identification, future contact, and your MyBISZMUN platform account. Please enter your name accurately."
+      },
+      {
+        "id": "email",
+        "title": "Email Address",
+        "type": "text",
+        "maxLength": 254,
+        "required": true,
+        "description": "Your name and email are important for identification, future contact, and your MyBISZMUN platform account.",
+        "extra": "Use whichever email address you prefer, either school or personal. Personal email is preferred because school email may not be supported or may have restrictions."
+      },
+      {
+        "id": "grade-level",
+        "title": "Grade Level",
+        "type": "radio",
+        "options": [
+          "G9",
+          "G10",
+          "G11",
+          "G12"
+        ],
+        "required": true
+      },
+      
+      {
+        "id": "school",
+        "title": "School",
+        "component": "MappedInput",
+        "placeTypes": [
+          "school",
+          "primary_school",
+          "secondary_school"
+        ],
+        "type": "text",
+        "maxLength": 200,
         "required": true
       },
       {
         "id": "experience",
-        "title": "Describe your MUN experience",
-        "description": "Tell us about the conferences and committees you have participated in.",
-        "extra": "Include any previous chairing experience.",
+        "title": "Describe MUN Awards, Achievements, Experience, Positions served.",
+        "description": "No word count suggestion, maximum 2000 characters.",
+        "maxLength": 2000,
+        "type": "multiple",
+        "required": true
+      },
+      {
+        "id": "chair-motivation",
+        "title": "Why do you want to serve as chair at BISZMUN?",
+        "description": "100-150 words suggested, maximum 2000 characters.",
+        "maxLength": 2000,
+        "component": "Textarea",
         "type": "text",
         "required": true
       },
       {
-        "id": "years-experience",
-        "title": "Years of MUN experience",
-        "description": "Enter the number of years you have participated in MUN.",
-        "extra": "Use 0 if this is your first year. Decimals are accepted.",
-        "type": "number",
-        "required": false
+        "id": "suitability",
+        "title": "What makes you a suitable candidate?",
+        "description": "150-200 words suggested, maximum 2000 characters.",
+        "maxLength": 2000,
+        "component": "Textarea",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "skills",
+        "title": "What skills or experiences would you bring to BISZMUN?",
+        "description": "150-200 words suggested, maximum 2000 characters.",
+        "maxLength": 2000,
+        "component": "Textarea",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "committee-analogy",
+        "title": "If your committee were a country, what would its greatest strength and greatest weakness be, and how would you use this analogy to improve your chairing?",
+        "description": "No word count suggestion, maximum 2000 characters.",
+        "maxLength": 2000,
+        "component": "Textarea",
+        "type": "text",
+        "required": true
+      },
+      {
+        "id": "committee-preferences",
+        "title": "Committees Preference",
+        "description": "Select up to 3 options.",
+        "type": "multiselect",
+        "options": [
+          "GA",
+          "HRC",
+          "ECOSOC",
+          "DIS",
+          "SC"
+        ],
+        "maxSelections": 3,
+        "required": true
       }
     ]
   }

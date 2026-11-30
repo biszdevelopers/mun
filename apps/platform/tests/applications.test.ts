@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { FormCatalogCache, FORM_TTL_MS, FORM_SWEEP_MS } from "../app/lib/applications/cache";
 import { createDemoForms, FORM_ONE_ID, CHAIR_FORM_ID } from "../app/lib/applications/demo";
 import { assetUrlSchema, formCatalogSchema } from "../app/lib/applications/schema";
@@ -30,7 +33,7 @@ test("resubmit defaults to false and only accepts boolean values", () => {
 test("UUID catalog preserves Markdown and extra question metadata", () => {
   const catalog = createDemoForms();
   catalog[FORM_ONE_ID].extra = { future: true };
-  catalog[FORM_ONE_ID].questions.push({ id: "custom", title: "Custom text", type: "text", options: [null, 4, "option"] });
+  catalog[FORM_ONE_ID].questions.push({ id: "custom", title: "Custom text", type: "text", customOptions: [null, 4, "option"] });
   assert.deepEqual(formCatalogSchema.parse(catalog), catalog);
   assert.match(catalog[FORM_ONE_ID].description, /^## /);
   assert.equal(formCatalogSchema.safeParse({ invalid: catalog[FORM_ONE_ID] }).success, false);
@@ -183,6 +186,31 @@ test("development loads remote forms every time and does not reuse local definit
   }
 });
 
+test("development rereads edits to the local JSON catalog without module reloads", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "mun-local-forms-"));
+  const cwd = process.cwd();
+  const original = { NODE_ENV: process.env.NODE_ENV, FORMS_SYNC: process.env.FORMS_SYNC };
+  try {
+    await mkdir(path.join(root, "apps/platform"), { recursive: true });
+    const file = path.join(root, "forms.snapshot.json");
+    const forms = createDemoForms();
+    await writeFile(file, JSON.stringify(forms));
+    process.chdir(path.join(root, "apps/platform"));
+    Object.assign(process.env, { NODE_ENV: "development", FORMS_SYNC: "local" });
+    assert.equal((await getApplication(FORM_ONE_ID))?.title, forms[FORM_ONE_ID].title);
+    forms[FORM_ONE_ID].title = "Updated from JSON";
+    await writeFile(file, JSON.stringify(forms));
+    assert.equal((await getApplication(FORM_ONE_ID))?.title, "Updated from JSON");
+    assert.equal((await getApplication(FORM_ONE_ID))?.questions.find(question => question.id === "school-director-email")?.type, "multiple");
+  } finally {
+    process.chdir(cwd);
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("changing form sources invalidates the process cache", async () => {
   const original = { ...process.env };
   const fetch = globalThis.fetch;
@@ -238,10 +266,25 @@ test("time differences show every unit, count down across unit boundaries, and h
 });
 
 
-test("question IDs are unique and only text/number inputs are supported", () => {
+test("question IDs are unique and unknown input types are rejected", () => {
   const catalog = createDemoForms();
   catalog[FORM_ONE_ID].questions.push({ ...catalog[FORM_ONE_ID].questions[0] });
   assert.equal(formCatalogSchema.safeParse(catalog).success, false);
   const invalid = { ...createDemoForms()[FORM_ONE_ID], questions: [{ id: "choice", title: "Choice", type: "select" }] };
   assert.equal(formCatalogSchema.safeParse({ [FORM_ONE_ID]: invalid }).success, false);
+});
+
+test("chair application defines ten required questions with radio and capped multiselect choices", () => {
+  const chair = formCatalogSchema.parse(createDemoForms())[CHAIR_FORM_ID];
+  assert.equal(chair.questions.length, 10);
+  assert.ok(chair.questions.every(question => question.required));
+  assert.deepEqual(chair.questions.find(question => question.id === "grade-level")?.options, ["G9", "G10", "G11", "G12"]);
+  assert.equal(chair.questions.find(question => question.id === "experience")?.type, "multiple");
+  const committees = chair.questions.find(question => question.id === "committee-preferences")!;
+  assert.deepEqual(committees.options, ["GA", "HRC", "ECOSOC", "DIS", "SC"]);
+  assert.equal(committees.maxSelections, 3);
+  assert.equal(chair.questions.filter(question => question.component === "Textarea").length, 4);
+  for (const maxLength of [0, -1, 1.5]) {
+    assert.equal(formCatalogSchema.safeParse({ [CHAIR_FORM_ID]: { ...chair, questions: [{ id: "test", title: "Test", type: "text", maxLength }] } }).success, false);
+  }
 });

@@ -140,13 +140,21 @@ Record<UUID, {
   resubmit: boolean;   // Defaults to false; true allows undo and re-edit while open
   open: number;       // Unix seconds, inclusive
   close: number;      // Unix seconds, exclusive
-  questions: Question[]; // stable id, title, type: "text" | "number", optional required
+  questions: Question[]; // stable id/title; text, number, multiple, radio, or multiselect
 }>
 ```
 
 Questions may include optional plain-text `description` (directly below the title)
 and `extra` (after the input). Both are associated with the input for assistive
 technology. Existing questions without these fields continue to work.
+
+Text questions can set `component: "Textarea"` for long answers. Text and repeated
+inputs support optional positive-integer `maxLength`, with an inside-right
+remaining-character counter and server-side validation. Word count suggestions in the chair
+application remain guidance, not enforced character limits. `multiple` stores
+repeatable text entries with Add new and per-row trash controls. `radio` and
+`multiselect` require string `options`; multiselect can set `maxSelections`.
+Array answers use PostgreSQL `text[]`, and removed fields keep their saved answers.
 
 Text questions can set `component: "MappedInput"` and optional `placeTypes` (up to
 five Google Places primary types). Form 1's School Name uses `school`,
@@ -165,14 +173,14 @@ when a reload fails; a successful reload replaces the catalog, including removal
 The cache is per server process and is cleared by a restart. No form JSON is
 written to PostgreSQL or a local JSON file.
 Development bypasses the RAM cache entirely and loads the configured local or
-assets source on every lookup.
+assets source on every lookup. Next development HMR fetch caching is disabled.
 
 Settings and forms have independent source switches in `apps/platform/.env`:
 
 | Setting | Local mode (default) | Remote mode |
 | --- | --- | --- |
 | `SETTINGS_SYNC` | Read platform `SETTINGS.yml` | Fetch `YAML_SOURCE_SETTINGS` |
-| `FORMS_SYNC` | Populate RAM from the demo factory | Fetch `JSON_SOURCE_FORMS` |
+| `FORMS_SYNC` | Read root `forms.snapshot.json` | Fetch `JSON_SOURCE_FORMS` |
 
 Both remote URLs must use HTTPS on `assets.bisz.dev`. Settings follow the
 showcase EVENTS behavior: validated data in PostgreSQL, five-minute checks,
@@ -187,7 +195,8 @@ preserved: the demo opening is October 31, 2026 at 16:00 UTC, and deadlines are
 December 15 and December 31 at 15:59 UTC.
 Only currently open forms appear in the list, with the soonest deadline first.
 Form 1 demonstrates `resubmit: true`; Chair Application uses `resubmit: false`.
-Demo UUIDs are fixed in `app/lib/applications/demo.ts`. Cards open a detail page
+The local catalog is the root `forms.snapshot.json`; edit it directly and reload
+the page in development. UUID constants remain in `app/lib/applications/demo.ts`. Cards open a detail page
 with a safely rendered Markdown description, deadline, and draft status.
 
 ### Guest drafts
@@ -199,7 +208,10 @@ with a safely rendered Markdown description, deadline, and draft status.
   typing pause, and offers Save draft. Back/internal links and other form navigations wait for pending saves;
   failed saves keep the entered values available for retry. Browser unload warns
   while there are unsaved changes. No draft answers are written to localStorage.
-- The alert below Save draft links to the application overview for confirmation.
+- The editor places Submit alongside Save draft and uses the same confirmation
+  modal as the application overview. Zod validates fields in the browser, with
+  red field highlights and sans-serif error messages. Pending changes must save
+  successfully before the submission API is called. The backend validates again.
   `POST /api/applications/<uuid>/submit` accepts JSON `{ "confirm": true }`, validates the current
   required fields, and marks the application submitted with a UTC timestamp.
   It returns the canonical JSON response with `draft`, without a redirect. The
@@ -231,7 +243,7 @@ answers. Changes from an older open editor are preserved even if that field has
 been removed. Reintroducing its ID/type restores the saved value; changing its
 type retains the old value separately. Closed applications block starts and saves,
 but existing guests can view their saved drafts read-only. All API timestamps
-use UTC ISO strings. The text/number question IDs must be unique within a form.
+use UTC ISO strings. Question IDs must be unique within a form.
 
 The dashboard footer includes conference links and the client-side appearance
 selector. Set `NEXT_PUBLIC_SHOWCASE_URL` in the platform environment when its

@@ -182,7 +182,7 @@ test("write APIs enforce Origin and canonical errors; invalid IDs return 404", a
 
 test("submission validates active required fields, locks answers and supports configured undo", async () => {
   const guest = await startDraft(FORM_ONE_ID, undefined);
-  await assert.rejects(submitDraft(FORM_ONE_ID, guest.token), { error: "incomplete_application", status: 400 });
+  await assert.rejects(submitDraft(FORM_ONE_ID, guest.token), { error: "incomplete_application", status: 400, message: "Complete all required fields." });
   await saveDraft(FORM_ONE_ID, guest.token, { answers: [
     { fieldId: "full-name", type: "text", value: "  " },
     { fieldId: "email", type: "text", value: "casey@example.test" },
@@ -293,6 +293,61 @@ test("location search requires an editable owned draft and uses the form's filte
     if (key === undefined) delete process.env.GOOGLE_PLACES_API_KEY; else process.env.GOOGLE_PLACES_API_KEY = key;
     catalog = createDemoForms(); refreshCatalog();
   }
+});
+
+test("array and choice answers persist in PostgreSQL and enforce field constraints", async () => {
+  catalog[FORM_ONE_ID].questions = [
+    { id: "name", type: "text", title: "Name", required: true, maxLength: 5 },
+    { id: "essay", type: "text", component: "Textarea", title: "Essay", required: true, maxLength: 20 },
+    { id: "entries", type: "multiple", title: "Entries", required: true, maxLength: 10 },
+    { id: "grade", type: "radio", title: "Grade", required: true, options: ["G9", "G10"] },
+    { id: "committees", type: "multiselect", title: "Committees", required: true, options: ["GA", "SC", "HRC"], maxSelections: 2 },
+  ]; refreshCatalog();
+  try {
+    const guest = await startDraft(FORM_ONE_ID, undefined);
+    const answers = [
+      { fieldId: "name", type: "text", value: "Casey" },
+      { fieldId: "essay", type: "text", value: "Longer\nanswer" },
+      { fieldId: "entries", type: "multiple", value: ["Award", "Chair"] },
+      { fieldId: "grade", type: "radio", value: "G10" },
+      { fieldId: "committees", type: "multiselect", value: ["GA", "SC"] },
+    ];
+    await saveDraft(FORM_ONE_ID, guest.token, { answers });
+    const read = await readDraft(FORM_ONE_ID, guest.token);
+    for (const answer of answers) assert.deepEqual(read.answers.find(item => item.fieldId === answer.fieldId), answer);
+    assert.equal((await database().query("SELECT pg_typeof(text_values)::text AS type FROM draft_answers WHERE draft_id=$1 AND field_id='entries'", [guest.draft.id])).rows[0].type, "text[]");
+    for (const invalid of [
+      { fieldId: "name", type: "text", value: "Too long" },
+      { fieldId: "essay", type: "text", value: "x".repeat(21) },
+      { fieldId: "entries", type: "multiple", value: ["x".repeat(11)] },
+      { fieldId: "grade", type: "radio", value: "G12" },
+      { fieldId: "committees", type: "multiselect", value: ["GA", "SC", "HRC"] },
+      { fieldId: "committees", type: "multiselect", value: ["GA", "GA"] },
+    ]) await assert.rejects(saveDraft(FORM_ONE_ID, guest.token, { answers: [invalid] }), { error: "invalid_answer", status: 400 });
+    await saveDraft(FORM_ONE_ID, guest.token, { answers: [{ fieldId: "entries", type: "multiple", value: [] }] });
+    await assert.rejects(submitDraft(FORM_ONE_ID, guest.token), { error: "incomplete_application" });
+    await saveDraft(FORM_ONE_ID, guest.token, { answers: [answers[2]] });
+    const removed = catalog[FORM_ONE_ID].questions.splice(2, 1)[0]; refreshCatalog();
+    await saveDraft(FORM_ONE_ID, guest.token, { answers: [] });
+    catalog[FORM_ONE_ID].questions.push(removed); refreshCatalog();
+    assert.deepEqual((await readDraft(FORM_ONE_ID, guest.token)).answers.find(answer => answer.fieldId === "entries")?.value, ["Award", "Chair"]);
+    assert.equal((await submitDraft(FORM_ONE_ID, guest.token)).status, "submitted");
+    await database().query(await readFile(new URL("../../../packages/storage/schema.sql", import.meta.url), "utf8"));
+    assert.deepEqual((await readDraft(FORM_ONE_ID, guest.token)).answers.find(answer => answer.fieldId === "committees")?.value, ["GA", "SC"]);
+  } finally { catalog = createDemoForms(); refreshCatalog(); }
+});
+
+test("switching an email field to multiple inputs preserves its existing text answer", async () => {
+  const guest = await startDraft(FORM_ONE_ID, undefined);
+  await saveDraft(FORM_ONE_ID, guest.token, { answers: [{ fieldId: "email", type: "text", value: "casey@example.test" }] });
+  catalog[FORM_ONE_ID].questions.find(question => question.id === "email")!.type = "multiple"; refreshCatalog();
+  try {
+    const read = await readDraft(FORM_ONE_ID, guest.token);
+    assert.deepEqual(read.answers.find(answer => answer.fieldId === "email" && answer.type === "multiple")?.value, ["casey@example.test"]);
+    assert.equal(read.answers.find(answer => answer.fieldId === "email" && answer.type === "text")?.value, "casey@example.test");
+    await saveDraft(FORM_ONE_ID, guest.token, { answers: [{ fieldId: "email", type: "multiple", value: [] }] });
+    assert.deepEqual((await readDraft(FORM_ONE_ID, guest.token)).answers.find(answer => answer.fieldId === "email" && answer.type === "multiple")?.value, []);
+  } finally { catalog = createDemoForms(); refreshCatalog(); }
 });
 
 test("Basis logout leaves the guest cookie and draft intact", async () => {

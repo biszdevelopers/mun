@@ -41,10 +41,22 @@ CREATE UNIQUE INDEX IF NOT EXISTS application_drafts_user_form ON application_dr
 CREATE TABLE IF NOT EXISTS draft_answers (
   draft_id uuid NOT NULL REFERENCES application_drafts(id) ON DELETE CASCADE,
   field_id text NOT NULL,
-  field_type text NOT NULL CHECK (field_type IN ('text', 'number')),
+  field_type text NOT NULL CHECK (field_type IN ('text', 'number', 'multiple', 'radio', 'multiselect')),
   text_value text,
   number_value double precision,
+  text_values text[],
   PRIMARY KEY (draft_id, field_id, field_type),
-  CHECK ((field_type = 'text' AND number_value IS NULL) OR (field_type = 'number' AND text_value IS NULL)),
+  CHECK ((field_type IN ('text', 'radio') AND number_value IS NULL AND text_values IS NULL) OR
+    (field_type = 'number' AND text_value IS NULL AND text_values IS NULL) OR
+    (field_type IN ('multiple', 'multiselect') AND text_value IS NULL AND number_value IS NULL)),
   CHECK (number_value IS NULL OR number_value NOT IN ('NaN'::float8, 'Infinity'::float8, '-Infinity'::float8))
+);
+ALTER TABLE draft_answers ADD COLUMN IF NOT EXISTS text_values text[];
+ALTER TABLE draft_answers DROP CONSTRAINT IF EXISTS draft_answers_field_type_check;
+ALTER TABLE draft_answers ADD CONSTRAINT draft_answers_field_type_check CHECK (field_type IN ('text', 'number', 'multiple', 'radio', 'multiselect'));
+ALTER TABLE draft_answers DROP CONSTRAINT IF EXISTS draft_answers_check;
+ALTER TABLE draft_answers ADD CONSTRAINT draft_answers_check CHECK (
+  (field_type IN ('text', 'radio') AND number_value IS NULL AND text_values IS NULL) OR
+  (field_type = 'number' AND text_value IS NULL AND text_values IS NULL) OR
+  (field_type IN ('multiple', 'multiselect') AND text_value IS NULL AND number_value IS NULL)
 );
