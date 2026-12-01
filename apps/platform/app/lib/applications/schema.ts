@@ -32,6 +32,8 @@ export const formDefinitionSchema = z.object({
   category: z.number().int().positive(),
   eligibility: z.literal("member").nullable().default(null),
   resubmit: z.boolean().default(false),
+  review: z.enum(["standard", "rolling"]).default("standard"),
+  alert: z.string().trim().nullish(),
   open: z.number().int().nonnegative(),
   close: z.number().int().nonnegative(),
   questions: z.array(questionSchema).refine((questions) => new Set(questions.map(q => q.id)).size === questions.length, { message: "Question IDs must be unique." }),

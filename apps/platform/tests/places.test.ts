@@ -36,9 +36,10 @@ test("Places requests keep the key server-side and forward school filters withou
     await searchPlaces("Basis", ["school"]);
     assert.equal(calls, 2);
     globalThis.fetch = async () => new Response("upstream secret error", { status: 403 });
-    await assert.rejects(searchPlaces("Basis"), { error: "places_unavailable", status: 503 });
-    globalThis.fetch = async () => { throw new Error("timeout"); };
-    await assert.rejects(searchPlaces("Basis"), { status: 503 });
+    await assert.rejects(searchPlaces("Basis"), { error: "places_unavailable", status: 503, cause: new Error("Places request failed (HTTP 403)") });
+    const failure = new Error("timeout");
+    globalThis.fetch = async () => { throw failure; };
+    await assert.rejects(searchPlaces("Basis"), { status: 503, cause: failure });
   } finally {
     globalThis.fetch = fetch;
     if (key === undefined) delete process.env.GOOGLE_PLACES_API_KEY; else process.env.GOOGLE_PLACES_API_KEY = key;

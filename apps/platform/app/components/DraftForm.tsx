@@ -11,11 +11,12 @@ import { MappedInput } from "./ui/MappedInput";
 import { MultipleInput } from "./ui/MultipleInput";
 import { ChoiceInput } from "./ui/ChoiceInput";
 import { Textarea } from "./ui/textarea";
+import { AsyncButton } from "./ui/AsyncButton";
 import styles from "./DraftForm.module.css";
 import formStyles from "../(dashboard)/applications/[id]/form.module.css";
 
 const savedTime = new Intl.DateTimeFormat("en-US", {
-  hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC", timeZoneName: "short",
+  hour: "2-digit", minute: "2-digit", second: "2-digit",
 });
 const answerKey = (fieldId: string, type: string) => `${type}:${fieldId}`;
 
@@ -190,7 +191,7 @@ export default function DraftForm({ application }: { application: Application })
             const fieldError = fieldErrors[key];
             const describedBy = [question.description && `${inputId}-description`, question.extra && `${inputId}-extra`, fieldError && `${inputId}-error`].filter(Boolean).join(" ") || undefined;
             const commonProps = { id: inputId, name: question.id, "aria-describedby": describedBy,
-              "aria-required": question.required || undefined, readOnly, value: textValue, maxLength: question.maxLength,
+              "aria-required": question.required || undefined, readOnly, disabled: readOnly, value: textValue, maxLength: question.maxLength,
               "aria-invalid": Boolean(fieldError) || invalid.current.has(key) || undefined };
             return (
               <div key={key} className={styles.field}>
@@ -222,7 +223,7 @@ export default function DraftForm({ application }: { application: Application })
             );
           })}
           <div className={styles.actions}>
-            {!readOnly && <button type="submit" className={formStyles.button} disabled={status === "saving"}><Save size={16} aria-hidden="true" />Save draft</button>}
+            {!readOnly && <AsyncButton type="submit" className={formStyles.button} pending={status === "saving"}><Save size={16} aria-hidden="true" />Save draft</AsyncButton>}
             {!readOnly && <SubmitApplication id={application.id} resubmit={application.resubmit} beforeOpen={validateSubmission}
               beforeSubmit={async () => {
                 if (!validateSubmission()) return false;
@@ -235,13 +236,13 @@ export default function DraftForm({ application }: { application: Application })
                 setFieldErrors({});
                 setSavedAt(draft.updatedAt);
               }} />}
-            <p className={styles.saveStatus} role="status" aria-live="polite">
-              {status === "saving" ? "Saving…" : status === "unsaved" ? "Unsaved changes" : status === "error" ? "Not saved" : savedAt ? `Saved at ${savedTime.format(new Date(savedAt))}` : "Draft created"}
+            <p className={`${styles.saveStatus} ${status === "error" ? styles.saveError : ""}`} role="status" aria-live="polite">
+              {status === "saving" ? "Saving…" : status === "unsaved" ? "Unsaved changes" : status === "error" ? "Unable to save…" : savedAt ? `Saved at ${savedTime.format(new Date(savedAt))}` : "Draft created"}
             </p>
           </div>
         </form>
       )}
-      {error && <div className={styles.error} role="alert"><p>{error}</p>{!data && !loading && <button type="button" className={`${formStyles.button} ${formStyles.secondary}`} onClick={() => { void load(); }}>Retry loading draft</button>}</div>}
+      {!data && error && <div className={styles.error} role="alert"><p>{error}</p>{!loading && <AsyncButton className={`${formStyles.button} ${formStyles.secondary}`} onClick={() => { void load(); }}>Retry loading draft</AsyncButton>}</div>}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Bell, LogIn, LogOut, UserRound } from "lucide-react";
 import styles from "./HeaderActions.module.css";
 import MutationForm from "./MutationForm";
+import { AsyncButton } from "./ui/AsyncButton";
 
 export default function HeaderActions({ name, email, picture }: { name?: string; email?: string; picture?: string }) {
   const signedIn = Boolean(name);
@@ -84,17 +85,17 @@ export default function HeaderActions({ name, email, picture }: { name?: string;
           </div>
           {signedIn ? (
             <MutationForm action="/api/auth/logout">
-              <button ref={authActionButton} className={styles.signOut} type="submit">
+              {pending => <AsyncButton ref={authActionButton} className={styles.signOut} type="submit" pending={pending}>
                 <LogOut size={16} aria-hidden="true" />
                 Sign out
-              </button>
+              </AsyncButton>}
             </MutationForm>
           ) : (
             <form action="/api/auth/login" method="get">
-              <button ref={authActionButton} className={styles.signOut} type="submit">
+              <AsyncButton ref={authActionButton} className={styles.signOut} type="submit">
                 <LogIn size={16} aria-hidden="true" />
                 Sign in
-              </button>
+              </AsyncButton>
             </form>
           )}
         </div>

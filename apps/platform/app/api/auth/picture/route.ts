@@ -16,6 +16,6 @@ export async function GET(request: NextRequest) {
       headers: { "Content-Type": type, "X-Content-Type-Options": "nosniff" },
     }));
   } catch (error) {
-    return authError(error);
+    return authError(error, request);
   }
 }

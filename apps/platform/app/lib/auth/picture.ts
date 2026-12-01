@@ -26,13 +26,15 @@ async function fetchPicture(user: Pick<SessionUser, "id" | "picture">) {
   let response: Response;
   try {
     response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(5000), cache: "no-store" });
-  } catch {
-    throw new APIError("picture_unavailable", "The profile picture is unavailable.", 502);
+  } catch (error) {
+    throw Object.assign(new APIError("picture_unavailable", "The profile picture is unavailable.", 502), { cause: error });
   }
   const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
   if (!response.ok || !type || !imageTypes.has(type) || Number(response.headers.get("content-length")) > maxBytes) {
     await response.body?.cancel();
-    throw new APIError("picture_unavailable", "The profile picture is unavailable.", response.status === 404 ? 404 : 502);
+    throw Object.assign(new APIError("picture_unavailable", "The profile picture is unavailable.", response.status === 404 ? 404 : 502), {
+      cause: new Error(`Profile picture request failed (HTTP ${response.status}, content type: ${type || "missing"}).`),
+    });
   }
   const reader = response.body?.getReader();
   const chunks: Uint8Array[] = [];

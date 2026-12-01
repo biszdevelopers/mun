@@ -48,7 +48,7 @@ after(async () => {
 });
 
 async function begin(variant: Variant = "valid") {
-  const response = await login();
+  const response = await login(new NextRequest(`${origin}/api/auth/login`));
   assert.equal(response.status, 302);
   const url = new URL(response.headers.get("location")!);
   const id = response.cookies.get(cookieSettings().login)!.value;
@@ -352,6 +352,29 @@ test("invalid_grant clears the local session; temporary provider failures preser
   try { assert.equal(await getSession(cookie, true), null); }
   finally { mock.state.rejectRefresh = false; }
   assert.equal(await getSession(cookie), null);
+});
+
+test("provider 503 responses log the request and original refresh failure without exposing tokens", async (t) => {
+  const cookie = await signedIn();
+  const log = t.mock.method(console, "error", () => {});
+  mock.state.failRefresh = true;
+  try {
+    const response = await refreshEndpoint(request("refresh", cookie, "POST"));
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).error, "provider_unavailable");
+    assert.equal(log.mock.callCount(), 1);
+    const output = log.mock.calls[0].arguments[0];
+    const entry = JSON.parse(output);
+    assert.equal(entry.method, "POST");
+    assert.equal(entry.path, "/api/auth/refresh");
+    assert.equal(entry.errorCode, "provider_unavailable");
+    assert.ok(entry.error.stack);
+    assert.ok(entry.error.cause.stack);
+    assert.ok(!output.includes(cookie));
+    assert.ok(!output.includes(clientSecret));
+    for (const token of mock.state.issuedRefreshTokens) assert.ok(!output.includes(token));
+  } finally { mock.state.failRefresh = false; }
+  assert.ok(await getSession(cookie));
 });
 
 test("refresh and logout reject cross-origin POSTs", async () => {

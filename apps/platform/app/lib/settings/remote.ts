@@ -1,7 +1,7 @@
 import "server-only";
 
 import { database } from "@biszmun/storage";
-import { APIError } from "@basis/schema/api";
+import { logServerError } from "@biszmun/storage/logging";
 import { parseSettings } from "./schema";
 
 // Match the showcase EVENTS loader: PostgreSQL-held last-good source, conditional
@@ -26,8 +26,8 @@ export async function remoteSettings(url: string) {
     await response.body?.cancel();
     if (response.status !== 304) throw new Error(`HTTP ${response.status}`);
     await db.query("UPDATE remote_documents SET checked_at=now() WHERE url=$1", [url]);
-  } catch {
-    console.error(new APIError("remote_asset_unavailable", "Platform settings could not be fetched or parsed.", 502).toJSON());
+  } catch (error) {
+    logServerError(error, { app: "platform", status: 502, errorCode: "remote_asset_unavailable", path: url });
   }
   return stored ? parseSettings(stored.body.toString("utf8")) : undefined;
 }

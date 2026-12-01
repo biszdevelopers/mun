@@ -171,7 +171,7 @@ export async function getSession(cookie: string | undefined, forceRefresh = fals
           await store.deleteSession(id);
           return null;
         }
-        throw new APIError("provider_unavailable", "The sign-in provider is unavailable. Try again later.", 503);
+        throw Object.assign(new APIError("provider_unavailable", "The sign-in provider is unavailable. Try again later.", 503), { cause: error });
       } finally {
         await store.releaseRefresh(id, owner);
       }

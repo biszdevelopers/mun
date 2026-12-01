@@ -6,12 +6,14 @@
     "category": 1,
     "eligibility": null,
     "resubmit": true,
+    "review": "standard",
     "open": 1793462400,
     "close": 1797350340,
     "questions": [
       {
         "id": "school-name",
         "title": "School Name",
+        "extra": "School full address, shortened address, full name, and common abbreviations are all accepted as long it is identifiable.",
         "component": "MappedInput",
         "placeTypes": [
           "school",
@@ -32,21 +34,21 @@
       },
       {
         "id": "delegates-ga-hrc",
-        "title": "Number of Delegates attending GA/HRC",
+        "title": "Estimated number of delegates attending GA/HRC",
         "description": "Enter 0 if none.",
         "type": "number",
         "required": true
       },
       {
         "id": "delegates-ecosoc-dis",
-        "title": "Number of Delegates attending ECOSOC/DIS",
+        "title": "Estimated number of delegates attending ECOSOC/DIS",
         "description": "Enter 0 if none.",
         "type": "number",
         "required": true
       },
       {
         "id": "delegates-sc",
-        "title": "Number of Delegates attending SC",
+        "title": "Estimated number of delegates attending SC",
         "description": "Enter 0 if none.",
         "type": "number",
         "required": true
@@ -56,10 +58,12 @@
   "328854b7-295d-4c41-84d4-5819ebf17dbb": {
     "title": "Chair Application",
     "brief": "Apply to serve as a committee chair at BISZMUN.",
-    "description": "## Become a chair\n\nShare your experience and interest in leading a committee.",
+    "description": "Apply to serve as a committee chair at BISZMUN.",
     "category": 2,
     "eligibility": null,
     "resubmit": false,
+    "review": "rolling",
+    "alert": "",
     "open": 1793462400,
     "close": 1798732740,
     "questions": [
@@ -77,8 +81,8 @@
         "type": "text",
         "maxLength": 254,
         "required": true,
-        "description": "Your name and email are important for identification, future contact, and your MyBISZMUN platform account.",
-        "extra": "Use whichever email address you prefer, either school or personal. Personal email is preferred because school email may not be supported or may have restrictions."
+        "description": "Use whichever email address you prefer, either school or personal. Personal email is preferred because school email may not be supported or may have restrictions.",
+        "extra": "PLEASE MAKE SURE this is the correct email address. You can ONLY view or be reminded of your application status under this email."
       },
       {
         "id": "grade-level",

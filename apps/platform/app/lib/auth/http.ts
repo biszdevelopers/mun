@@ -1,6 +1,7 @@
 import "server-only";
 
 import { APIError, APIResponse } from "@basis/schema/api";
+import { logServerError } from "@biszmun/storage/logging";
 import { NextRequest, NextResponse } from "next/server";
 import { appOrigin, cookieSettings } from "./config";
 import { invalidToken } from "./provider";
@@ -13,10 +14,14 @@ export function noStore(response: NextResponse) {
   return response;
 }
 
-export function authError(error: unknown) {
+export function authError(error: unknown, request?: Request) {
   const failure = error instanceof APIError
     ? error
     : new APIError("internal_server_error", "Authentication could not be completed. Try again later.", 500);
+  logServerError(error, {
+    app: "platform", status: failure.status, errorCode: failure.error,
+    method: request?.method, path: request ? new URL(request.url).pathname : undefined,
+  });
   const response = noStore(NextResponse.json(failure.toJSON(), { status: failure.status }));
   if (failure.status === 401) response.headers.set("WWW-Authenticate", 'Bearer error="invalid_token"');
   return response;
@@ -46,7 +51,7 @@ export async function sessionResponse(request: NextRequest, refresh = false) {
     if (!session) throw invalidToken();
     return noStore(NextResponse.json(new APIResponse({ authenticated: true, ...session }).toJSON()));
   } catch (error) {
-    const response = authError(error);
+    const response = authError(error, request);
     if (response.status === 401) {
       const cookies = cookieSettings();
       response.cookies.set(cookies.session, "", { ...cookies.options, maxAge: 0 });

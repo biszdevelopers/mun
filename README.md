@@ -126,6 +126,13 @@ callback replay, refresh races, encryption, cookies, CSRF, logout, and image
 storage. Set `TEST_DATABASE_URL` to use a different test database; otherwise they
 use the local `mun` database and remove their temporary schema when finished.
 
+Both apps write server errors to stderr as JSON lines with `event: "server_error"`.
+Handled 5XX responses include the HTTP status, request method and path, error code,
+and original stack and causes. Uncaught rendering and request errors also include
+the Next.js route context and error digest when available. Request query strings,
+headers, cookies, and bodies are omitted. These logs appear in the terminal running
+`npm run dev` or `npm start`, including in production.
+
 
 Application definitions now come entirely from a UUID-keyed JSON catalog; the
 old PostgreSQL application registry is removed by `npm run db:migrate`. Draft answers and submission status are stored in PostgreSQL. The catalog shape is:
@@ -138,6 +145,8 @@ Record<UUID, {
   category: number;    // Category ID from SETTINGS.yml
   eligibility: null | "member"; // Omitted/null: everyone; member: Basis login required
   resubmit: boolean;   // Defaults to false; true allows undo and re-edit while open
+  review: "standard" | "rolling"; // Defaults to standard; rolling shows a review alert
+  alert?: string | null; // Optional message above the rolling-review alert; empty hides it
   open: number;       // Unix seconds, inclusive
   close: number;      // Unix seconds, exclusive
   questions: Question[]; // stable id/title; text, number, multiple, radio, or multiselect
@@ -204,6 +213,10 @@ with a safely rendered Markdown description, deadline, and draft status.
 - `/applications/<uuid>` shows details and Start/Resume, or View draft when closed.
 - `POST /applications/<uuid>/start` creates or reuses an In progress draft and
   returns **302** to `/applications/<uuid>/fill`. GET does not create a new draft.
+- The fill page shows saved times in the browser timezone without a timezone
+  suffix. Failed saves replace that status with a red "Unable to save…" message.
+  Async action buttons disable and show a spinner while pending; labels stay
+  unchanged and reduced-motion preferences are respected.
 - The fill page hydrates the guest's saved answers, autosaves after an 800ms
   typing pause, and offers Save draft. Back/internal links and other form navigations wait for pending saves;
   failed saves keep the entered values available for retry. Browser unload warns

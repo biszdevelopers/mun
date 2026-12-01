@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     response = noStore(NextResponse.redirect(`${appOrigin()}/overview`, 303));
     response.cookies.set(cookies.session, cookie, { ...cookies.options, maxAge: SESSION_SECONDS });
   } catch (error) {
-    response = authError(error);
+    response = authError(error, request);
   }
   response.cookies.set(cookies.login, "", { ...cookies.options, maxAge: 0 });
   return response;

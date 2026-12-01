@@ -22,7 +22,9 @@ function formCache() {
     const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(3000), cache: "no-store" });
     if (!response.ok) {
       await response.body?.cancel();
-      throw new APIError("forms_unavailable", "Applications are temporarily unavailable. Please try again later.", 503);
+      throw Object.assign(new APIError("forms_unavailable", "Applications are temporarily unavailable. Please try again later.", 503), {
+        cause: new Error(`Application catalog request failed (HTTP ${response.status})`),
+      });
     }
     return response.json();
   };

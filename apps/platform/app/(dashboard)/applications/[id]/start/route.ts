@@ -18,7 +18,7 @@ export async function POST(request: NextRequest, { params }: Context) {
     const response = noStore(NextResponse.redirect(new URL(`/applications/${id}/fill`, origin), 302));
     response.cookies.set(cookie.name, result.token, cookie.options);
     return response;
-  } catch (error) { return draftError(error, true); }
+  } catch (error) { return draftError(error, true, request); }
 }
 
 export async function GET(request: NextRequest, { params }: Context) {
@@ -28,5 +28,5 @@ export async function GET(request: NextRequest, { params }: Context) {
     const allowed = await canFillApplication(form, request.cookies.get(cookieSettings().session)?.value);
     const draft = allowed ? await findDraft(id, request.cookies.get(guestCookie().name)?.value, request.cookies.get(cookieSettings().session)?.value) : null;
     return noStore(NextResponse.redirect(new URL(`/applications/${id}${draft ? "/fill" : ""}`, appRequestOrigin(request)), 302));
-  } catch (error) { return draftError(error, true); }
+  } catch (error) { return draftError(error, true, request); }
 }

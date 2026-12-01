@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { usePageLoading } from "./PageLoadingProvider";
 
 // Mutations refresh server-rendered state without changing the current URL.
-export default function MutationForm({ action, children }: { action: string; children: ReactNode }) {
+export default function MutationForm({ action, children }: { action: string; children: ReactNode | ((pending: boolean) => ReactNode) }) {
   const router = useRouter();
   const { beginLoading } = usePageLoading();
   const [pending, startTransition] = useTransition();
@@ -32,7 +32,7 @@ export default function MutationForm({ action, children }: { action: string; chi
         } catch { setError("Something went wrong. Please try again."); }
       });
     }}>
-      {children}
+      {typeof children === "function" ? children(pending) : children}
       {error && <p role="alert">{error}</p>}
     </form>
   );

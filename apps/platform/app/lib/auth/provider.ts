@@ -24,8 +24,8 @@ export async function provider() {
     );
     oidc.enableNonRepudiationChecks(discovered);
     return discovered;
-  } catch {
-    throw new APIError("provider_unavailable", "The sign-in provider is unavailable. Try again later.", 503);
+  } catch (error) {
+    throw Object.assign(new APIError("provider_unavailable", "The sign-in provider is unavailable. Try again later.", 503), { cause: error });
   }
 }
 
@@ -52,7 +52,7 @@ export async function accessClaims(accessToken: string) {
     }));
   } catch (error) {
     if (error instanceof TypeError || (error as { code?: string }).code === "ERR_JWKS_TIMEOUT") {
-      throw new APIError("provider_unavailable", "The sign-in provider is unavailable. Try again later.", 503);
+      throw Object.assign(new APIError("provider_unavailable", "The sign-in provider is unavailable. Try again later.", 503), { cause: error });
     }
     throw invalidToken();
   }

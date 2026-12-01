@@ -6,7 +6,8 @@
   "exports": {
     ".": "./index.ts",
     "./schema.sql": "./schema.sql",
-    "./provider-fetch": "./provider-fetch.ts"
+    "./provider-fetch": "./provider-fetch.ts",
+    "./logging": "./logging.ts"
   },
   "dependencies": {
     "pg": "^8.22.0",

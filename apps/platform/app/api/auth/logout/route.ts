@@ -16,6 +16,6 @@ export async function POST(request: NextRequest) {
     response.cookies.set(cookies.login, "", { ...cookies.options, maxAge: 0 });
     return response;
   } catch (error) {
-    return authError(error);
+    return authError(error, request);
   }
 }

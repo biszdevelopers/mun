@@ -30,6 +30,13 @@ test("resubmit defaults to false and only accepts boolean values", () => {
   assert.equal(formCatalogSchema.safeParse({ [FORM_ONE_ID]: { ...legacy, resubmit: "true" } }).success, false);
 });
 
+test("review defaults to standard and supports rolling review", () => {
+  const { review, ...legacy } = createDemoForms()[FORM_ONE_ID];
+  assert.equal(formCatalogSchema.parse({ [FORM_ONE_ID]: legacy })[FORM_ONE_ID].review, "standard");
+  assert.equal(formCatalogSchema.parse({ [FORM_ONE_ID]: { ...legacy, review: "rolling" } })[FORM_ONE_ID].review, "rolling");
+  assert.equal(formCatalogSchema.safeParse({ [FORM_ONE_ID]: { ...legacy, review: "other" } }).success, false);
+});
+
 test("UUID catalog preserves Markdown and extra question metadata", () => {
   const catalog = createDemoForms();
   catalog[FORM_ONE_ID].extra = { future: true };

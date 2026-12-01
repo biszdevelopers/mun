@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { usePageLoading } from "./PageLoadingProvider";
+import { AsyncButton } from "./ui/AsyncButton";
 import type { DraftInfo } from "../lib/drafts/schema";
 import formStyles from "../(dashboard)/applications/[id]/form.module.css";
 import styles from "./SubmitApplication.module.css";
@@ -48,7 +49,7 @@ export default function SubmitApplication({ id, resubmit, beforeOpen, beforeSubm
 
   return (
     <>
-      <button type="button" className={`${formStyles.button} ${formStyles.secondary}`} onClick={() => { setError(""); if (!beforeOpen || beforeOpen()) dialog.current?.showModal(); }}>Submit</button>
+      <AsyncButton className={`${formStyles.button} ${formStyles.secondary}`} onClick={() => { setError(""); if (!beforeOpen || beforeOpen()) dialog.current?.showModal(); }}>Submit</AsyncButton>
       <dialog ref={dialog} className={styles.dialog} role="alertdialog" aria-labelledby={titleId} aria-describedby={descriptionId} aria-busy={pending} onCancel={event => { if (pending) event.preventDefault(); }}>
         <h2 id={titleId} className={styles.title}>Submit this application?</h2>
         <p id={descriptionId} className={styles.description}>
@@ -56,8 +57,8 @@ export default function SubmitApplication({ id, resubmit, beforeOpen, beforeSubm
         </p>
         {error && <p className={styles.error} role="alert">{error}</p>}
         <div className={styles.actions}>
-          <button type="button" autoFocus disabled={pending} className={`${formStyles.button} ${formStyles.secondary}`} onClick={() => dialog.current?.close()}>No</button>
-          <button type="button" disabled={pending} className={formStyles.button} onClick={submit}>{pending ? "Submitting…" : "Yes"}</button>
+          <AsyncButton autoFocus disabled={pending} className={`${formStyles.button} ${formStyles.secondary}`} onClick={() => dialog.current?.close()}>No</AsyncButton>
+          <AsyncButton pending={pending} className={formStyles.button} onClick={submit}>Yes</AsyncButton>
         </div>
       </dialog>
     </>

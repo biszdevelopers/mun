@@ -22,5 +22,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { query } = z.object({ query: z.string().trim().min(1).max(200) }).parse(await request.json());
     const suggestions = await searchPlaces(query, field.placeTypes);
     return noStore(NextResponse.json(new APIResponse({ suggestions }).toJSON()));
-  } catch (error) { return draftError(error); }
+  } catch (error) { return draftError(error, false, request); }
 }

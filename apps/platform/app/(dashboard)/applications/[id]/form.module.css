@@ -32,6 +32,7 @@
 .notice { color: var(--page-muted); font-size: var(--text-caption); }
 .blockedReason { margin: 0.5rem 0 0; color: var(--page-muted); font: inherit; font-size: var(--text-caption); }
 .autosaveNotice { max-width: 48rem; margin-bottom: 1.5rem; }
+.reviewNotice { margin-bottom: 1.25rem; }
 .submission { display: grid; justify-items: start; gap: 1rem; }
 .applicationActions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .button {
@@ -49,7 +50,7 @@
   font: inherit;
   font-size: var(--text-caption);
   cursor: pointer;
-  transition: background-color 120ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease, transform 120ms ease;
 }
 .button:hover { background: var(--color-primary-600); }
 .button:disabled { opacity: 0.5; cursor: default; }

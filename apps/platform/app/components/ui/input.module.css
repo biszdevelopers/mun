@@ -16,6 +16,8 @@
 .input[aria-invalid="true"] { border-color: #dc5555; }
 .input[aria-invalid="true"]:focus-visible { outline-color: #dc5555; }
 .input:read-only { opacity: 0.75; }
+.input:disabled { pointer-events: none; user-select: none; cursor: default; opacity: 0.75; }
+textarea.input:disabled { resize: none; }
 .counterRoot { position: relative; min-width: 0; width: 100%; }
 .withCounter { padding-right: 4rem; }
 .counter { position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--page-muted); font-family: sans-serif; font-size: 0.75rem; font-variant-numeric: tabular-nums; }

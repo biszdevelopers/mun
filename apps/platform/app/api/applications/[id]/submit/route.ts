@@ -18,5 +18,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
     const draft = await submitDraft(id, request.cookies.get(guestCookie().name)?.value, request.cookies.get(cookieSettings().session)?.value);
     return noStore(NextResponse.json(new APIResponse({ draft }).toJSON()));
-  } catch (error) { return draftError(error); }
+  } catch (error) { return draftError(error, false, request); }
 }

@@ -13,5 +13,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { id } = await params;
     await undoSubmission(id, request.cookies.get(guestCookie().name)?.value, request.cookies.get(cookieSettings().session)?.value);
     return noStore(NextResponse.redirect(new URL(`/applications/${id}`, origin), 303));
-  } catch (error) { return draftError(error, true); }
+  } catch (error) { return draftError(error, true, request); }
 }

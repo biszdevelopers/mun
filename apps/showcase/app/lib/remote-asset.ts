@@ -1,8 +1,8 @@
 import "server-only";
 
 import { fetch } from "undici";
-import { APIError } from "@basis/schema/api";
 import { database } from "@biszmun/storage";
+import { logServerError } from "@biszmun/storage/logging";
 
 export function createRemoteAsset<T>(url: string, parse: (source: string) => T) {
   return async function read(): Promise<T | undefined> {
@@ -25,8 +25,8 @@ export function createRemoteAsset<T>(url: string, parse: (source: string) => T) 
       await response.body?.cancel();
       if (response.status !== 304) throw new Error(`HTTP ${response.status}`);
       await db.query('UPDATE remote_documents SET checked_at=now() WHERE url=$1', [url]);
-    } catch {
-      console.error(new APIError('remote_asset_unavailable', `Remote asset could not be fetched or parsed: ${url}`, 502).toJSON());
+    } catch (error) {
+      logServerError(error, { app: 'showcase', status: 502, errorCode: 'remote_asset_unavailable', path: url });
     }
     return stored ? parse(stored.body.toString('utf8')) : undefined;
   };

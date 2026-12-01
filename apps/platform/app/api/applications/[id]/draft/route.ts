@@ -18,7 +18,7 @@ export async function GET(request: NextRequest, { params }: Context) {
     const response = noStore(NextResponse.json(new APIResponse(data).toJSON()));
     if (token && await guestId(token)) response.cookies.set(cookie.name, token, cookie.options);
     return response;
-  } catch (error) { return draftError(error); }
+  } catch (error) { return draftError(error, false, request); }
 }
 
 export async function PATCH(request: NextRequest, { params }: Context) {
@@ -33,5 +33,5 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     const response = noStore(NextResponse.json(new APIResponse(result).toJSON()));
     if (token && await guestId(token)) response.cookies.set(cookie.name, token, cookie.options);
     return response;
-  } catch (error) { return draftError(error); }
+  } catch (error) { return draftError(error, false, request); }
 }

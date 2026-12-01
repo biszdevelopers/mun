@@ -21,13 +21,13 @@ export async function searchPlaces(query: string, placeTypes?: string[]) {
         "X-Goog-FieldMask": "suggestions.placePrediction.placeId,suggestions.placePrediction.text,suggestions.placePrediction.structuredFormat" },
       body: JSON.stringify({ input: query, ...(placeTypes ? { includedPrimaryTypes: placeTypes } : {}) }),
     });
-    if (!response.ok) { await response.body?.cancel(); throw new Error("Places request failed"); }
+    if (!response.ok) { await response.body?.cancel(); throw new Error(`Places request failed (HTTP ${response.status})`); }
     return responseSchema.parse(await response.json()).suggestions.flatMap(({ placePrediction: place }) => place ? [{
       id: place.placeId, label: place.text.text,
       name: place.structuredFormat?.mainText.text ?? place.text.text,
       address: place.structuredFormat?.secondaryText?.text ?? "",
     }] : []);
-  } catch {
-    throw new APIError("places_unavailable", "Location search is temporarily unavailable. You can enter the location manually.", 503);
+  } catch (error) {
+    throw Object.assign(new APIError("places_unavailable", "Location search is temporarily unavailable. You can enter the location manually.", 503), { cause: error });
   }
 }
