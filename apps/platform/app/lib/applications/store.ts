@@ -49,6 +49,10 @@ function formCache() {
   return runtime.munFormCatalog.cache;
 }
 
+export async function preloadApplications() {
+  await formCache().list();
+}
+
 export async function getApplication(id: string) {
   return formCache().get(z.uuid().parse(id));
 }

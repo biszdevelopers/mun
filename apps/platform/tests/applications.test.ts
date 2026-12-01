@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { register } from "../instrumentation";
 import assert from "node:assert/strict";
 import { APIError } from "@basis/schema/api";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
@@ -370,4 +371,43 @@ test("chair application defines ten required questions with radio and capped mul
   for (const maxLength of [0, -1, 1.5]) {
     assert.equal(formCatalogSchema.safeParse({ [CHAIR_FORM_ID]: { ...chair, questions: [{ id: "test", title: "Test", type: "text", maxLength }] } }).success, false);
   }
+});
+
+
+test("startup waits for the catalog, warms the request cache, skips builds and reports failures", async (t) => {
+  const keys = ["NODE_ENV", "NEXT_RUNTIME", "NEXT_PHASE", "FORMS_SYNC", "JSON_SOURCE_FORMS"];
+  const original = keys.map(key => [key, process.env[key]] as const);
+  t.after(() => {
+    for (const [key, value] of original) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  });
+  let release!: (response: Response) => void;
+  const response = new Promise<Response>(resolve => { release = resolve; });
+  const fetch = t.mock.method(globalThis, "fetch", async () => response);
+  const log = t.mock.method(console, "error", () => {});
+  Object.assign(process.env, {
+    NODE_ENV: "production", NEXT_RUNTIME: "nodejs", NEXT_PHASE: "phase-production-build",
+    FORMS_SYNC: "remote", JSON_SOURCE_FORMS: "https://assets.bisz.dev/startup.json",
+  });
+  await register();
+  process.env.NEXT_RUNTIME = "edge";
+  process.env.NEXT_PHASE = "phase-production-server";
+  await register();
+  assert.equal(fetch.mock.callCount(), 0);
+  process.env.NEXT_RUNTIME = "nodejs";
+  let ready = false;
+  const startup = register().then(() => { ready = true; });
+  while (!fetch.mock.callCount()) await new Promise(resolve => setImmediate(resolve));
+  assert.equal(ready, false);
+  release(Response.json(createDemoForms()));
+  await startup;
+  assert.equal(ready, true);
+  assert.equal((await getApplication(FORM_ONE_ID))?.title, "Form 1");
+  assert.equal(fetch.mock.callCount(), 1);
+  process.env.JSON_SOURCE_FORMS = "https://assets.bisz.dev/failed-startup.json";
+  fetch.mock.mockImplementation(async () => { throw new Error("offline"); });
+  await assert.rejects(register(), { error: "forms_unavailable", status: 503 });
+  assert.equal(log.mock.callCount(), 1);
+  assert.equal(JSON.parse(log.mock.calls[0].arguments[0]).errorCode, "forms_startup_failed");
 });

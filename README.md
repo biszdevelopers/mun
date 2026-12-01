@@ -180,7 +180,9 @@ the last valid catalog and checks every minute whether its ten-minute refresh
 interval has elapsed. Refreshes run in the background while requests keep using
 the existing catalog. Failed or invalid refreshes are logged and retried after
 one minute; a successful refresh replaces the catalog, including removals.
-Only the first load after a restart waits for the source; concurrent loads are coalesced.
+The server loads and validates the catalog during startup before accepting requests;
+startup failures are logged and prevent the server from becoming ready. Production
+builds skip this preload. Concurrent loads are coalesced.
 The cache is per server process and is cleared by a restart. No form JSON is
 written to PostgreSQL or a local JSON file.
 Remote catalog requests have a ten-second deadline, including response-body reads.
