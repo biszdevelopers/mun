@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { APIError } from "@basis/schema/api";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -79,53 +80,72 @@ test("concurrent misses share one catalog load", async () => {
   } finally { cache.dispose(); }
 });
 
-test("expiry reloads definitions and removes forms deleted from the source", async () => {
+test("expired catalogs remain available during one background refresh, then switch atomically", async () => {
   assert.equal(FORM_TTL_MS, 10 * 60_000);
   let now = 0, loads = 0;
-  const cache = new FormCatalogCache(async () => {
-    const catalog = createDemoForms();
-    if (++loads > 1) delete catalog[CHAIR_FORM_ID];
-    return catalog;
-  }, () => now);
+  let release!: (catalog: ReturnType<typeof createDemoForms>) => void;
+  const next = new Promise<ReturnType<typeof createDemoForms>>(resolve => { release = resolve; });
+  const cache = new FormCatalogCache(async () => ++loads === 1 ? createDemoForms() : next, () => now);
   try {
     await cache.list();
-    now = FORM_TTL_MS - 1;
-    assert.equal((await cache.list()).length, 2);
-    now++;
+    now = FORM_TTL_MS;
+    const reads = await Promise.all(Array.from({ length: 8 }, () => cache.list()));
+    assert.ok(reads.every(forms => forms.length === 2));
+    assert.equal((await cache.get(CHAIR_FORM_ID))?.title, "Chair Application");
+    assert.equal(loads, 2);
+    const catalog = createDemoForms();
+    delete catalog[CHAIR_FORM_ID];
+    catalog[FORM_ONE_ID].title = "Updated form";
+    release(catalog);
+    await new Promise(resolve => setImmediate(resolve));
     assert.equal((await cache.list()).length, 1);
     assert.equal(await cache.get(CHAIR_FORM_ID), null);
+    assert.equal((await cache.get(FORM_ONE_ID))?.title, "Updated form");
     assert.equal(loads, 2);
   } finally { cache.dispose(); }
 });
 
-test("the periodic sweep runs while the cache is idle", async (t) => {
+test("the periodic check refreshes the catalog while idle without clearing it", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
-  let now = 0;
-  const cache = new FormCatalogCache(async () => createDemoForms(), () => now);
+  let now = 0, loads = 0;
+  const cache = new FormCatalogCache(async () => { loads++; return createDemoForms(); }, () => now);
   try {
     await cache.list();
-    const sweep = t.mock.method(cache, "sweep");
-    now = FORM_TTL_MS;
+    now = FORM_TTL_MS - 1;
     t.mock.timers.tick(FORM_SWEEP_MS);
-    assert.equal(sweep.mock.callCount(), 1);
+    assert.equal(loads, 1);
+    now++;
+    t.mock.timers.tick(FORM_SWEEP_MS);
+    assert.equal(loads, 2);
+    await new Promise(resolve => setImmediate(resolve));
     assert.equal((await cache.list()).length, 2);
   } finally { cache.dispose(); t.mock.timers.reset(); }
 });
 
-test("failed or invalid reloads never serve expired forms and can be retried", async () => {
+test("failed or invalid refreshes retain the catalog, log errors and retry after a minute", async (t) => {
+  const log = t.mock.method(console, "error", () => {});
   let now = 0, loads = 0;
   const cache = new FormCatalogCache(async () => {
     loads++;
     if (loads === 2) throw new Error("offline");
     if (loads === 3) return { invalid: {} };
-    return createDemoForms();
+    return loads === 4 ? {} : createDemoForms();
   }, () => now);
   try {
     await cache.list();
     now = FORM_TTL_MS;
-    await assert.rejects(cache.list(), /offline/);
-    await assert.rejects(cache.list());
-    assert.equal((await cache.list()).length, 2);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      cache.sweep();
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal((await cache.list()).length, 2);
+      assert.equal(loads, attempt + 2);
+      assert.equal(log.mock.callCount(), attempt + 1);
+      assert.equal(JSON.parse(log.mock.calls[attempt].arguments[0]).errorCode, "forms_refresh_failed");
+      now += FORM_SWEEP_MS;
+    }
+    cache.sweep();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(await cache.list(), []);
     assert.equal(loads, 4);
   } finally { cache.dispose(); }
 });
@@ -187,6 +207,62 @@ test("development loads remote forms every time and does not reuse local definit
     assert.equal(requests, 5);
   } finally {
     globalThis.fetch = fetch;
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
+
+test("remote form catalogs can take longer than three seconds to load", async (t) => {
+  const original = { NODE_ENV: process.env.NODE_ENV, FORMS_SYNC: process.env.FORMS_SYNC, JSON_SOURCE_FORMS: process.env.JSON_SOURCE_FORMS };
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  t.mock.method(AbortSignal, "timeout", (milliseconds: number) => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(new DOMException("The operation was aborted due to timeout", "TimeoutError")), milliseconds);
+    return controller.signal;
+  });
+  t.mock.method(globalThis, "fetch", async (_input: unknown, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
+    init?.signal?.addEventListener("abort", () => reject(init.signal!.reason), { once: true });
+    setTimeout(() => resolve(Response.json(createDemoForms())), 4000);
+  }));
+  Object.assign(process.env, { NODE_ENV: "production", FORMS_SYNC: "remote", JSON_SOURCE_FORMS: "https://assets.bisz.dev/slow-forms.json" });
+  try {
+    const result = getApplication(FORM_ONE_ID);
+    t.mock.timers.tick(4000);
+    assert.equal((await result)?.title, "Form 1");
+  } finally {
+    t.mock.timers.reset();
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
+
+test("remote catalog timeouts and body failures identify the source, retain the cause and allow retries", async (t) => {
+  const original = { NODE_ENV: process.env.NODE_ENV, FORMS_SYNC: process.env.FORMS_SYNC, JSON_SOURCE_FORMS: process.env.JSON_SOURCE_FORMS };
+  const source = "https://assets.bisz.dev/timing-out-forms.json?private=query-token";
+  const failure = new DOMException("The operation was aborted due to timeout", "TimeoutError");
+  const fetch = t.mock.method(globalThis, "fetch", async () => { throw failure; });
+  Object.assign(process.env, { NODE_ENV: "production", FORMS_SYNC: "remote", JSON_SOURCE_FORMS: source });
+  const verifyFailure = (error: unknown) => {
+    assert.ok(error instanceof APIError);
+    assert.equal(error.status, 503);
+    assert.equal(error.error, "forms_unavailable");
+    assert.ok(error.cause instanceof Error);
+    assert.match(error.cause.message, /https:\/\/assets\.bisz\.dev\/timing-out-forms\.json/);
+    assert.ok(!error.cause.message.includes("query-token"));
+    assert.equal(error.cause.cause, failure);
+    return true;
+  };
+  try {
+    await assert.rejects(getApplication(FORM_ONE_ID), verifyFailure);
+    fetch.mock.mockImplementation(async () => new Response(new ReadableStream({
+      start(controller) { controller.error(failure); },
+    })));
+    await assert.rejects(getApplication(FORM_ONE_ID), verifyFailure);
+    fetch.mock.mockImplementation(async () => Response.json(createDemoForms()));
+    assert.equal((await getApplication(FORM_ONE_ID))?.title, "Form 1");
+  } finally {
     for (const [key, value] of Object.entries(original)) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     }

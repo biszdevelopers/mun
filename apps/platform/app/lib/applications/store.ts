@@ -9,6 +9,8 @@ import type { PlatformSettings } from "../settings/schema";
 import { FormCatalogCache } from "./cache";
 import { assetUrlSchema, formCatalogSchema, type Application } from "./schema";
 
+const FORM_FETCH_TIMEOUT_MS = 10_000;
+
 const runtime = globalThis as typeof globalThis & {
   munFormCatalog?: { source: string; cache: FormCatalogCache };
 };
@@ -19,14 +21,18 @@ function formCache() {
   const source = url || "local";
   const load = async () => {
     if (!url) return JSON.parse(await readFile(path.resolve(process.cwd(), "../../forms.snapshot.json"), "utf8"));
-    const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(3000), cache: "no-store" });
-    if (!response.ok) {
-      await response.body?.cancel();
+    try {
+      const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(FORM_FETCH_TIMEOUT_MS), cache: "no-store" });
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new Error(`Application catalog request failed (HTTP ${response.status})`);
+      }
+      return await response.json();
+    } catch (error) {
       throw Object.assign(new APIError("forms_unavailable", "Applications are temporarily unavailable. Please try again later.", 503), {
-        cause: new Error(`Application catalog request failed (HTTP ${response.status})`),
+        cause: new Error(`Application catalog request to ${url.split("?", 1)[0]} failed (timeout: ${FORM_FETCH_TIMEOUT_MS}ms).`, { cause: error }),
       });
     }
-    return response.json();
   };
   if (process.env.NODE_ENV === "development") {
     runtime.munFormCatalog?.cache.dispose();

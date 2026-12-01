@@ -176,11 +176,15 @@ POST endpoint accepts `{ "query": "..." }`, requires an editable owned draft,
 and derives filters from the form JSON. Search results are not cached or stored.
 
 Additional form and question fields are preserved. The server RAM cache holds
-individual forms for ten minutes, sweeps expired entries every minute, and
-coalesces concurrent misses into one catalog load. Expired forms are not served
-when a reload fails; a successful reload replaces the catalog, including removals.
+the last valid catalog and checks every minute whether its ten-minute refresh
+interval has elapsed. Refreshes run in the background while requests keep using
+the existing catalog. Failed or invalid refreshes are logged and retried after
+one minute; a successful refresh replaces the catalog, including removals.
+Only the first load after a restart waits for the source; concurrent loads are coalesced.
 The cache is per server process and is cleared by a restart. No form JSON is
 written to PostgreSQL or a local JSON file.
+Remote catalog requests have a ten-second deadline, including response-body reads.
+Failures retain the source URL without its query string and the original cause in server logs.
 Development bypasses the RAM cache entirely and loads the configured local or
 assets source on every lookup. Next development HMR fetch caching is disabled.
 
