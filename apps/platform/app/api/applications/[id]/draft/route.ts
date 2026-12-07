@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookieSettings } from "@/app/lib/auth/config";
 import { noStore, requireSameOrigin } from "@/app/lib/auth/http";
 import { guestCookie, guestId } from "@/app/lib/drafts/guest";
-import { draftError } from "@/app/lib/drafts/http";
+import { draftError, readBody } from "@/app/lib/drafts/http";
 import { readDraft, saveDraft } from "@/app/lib/drafts/store";
 
 export const runtime = "nodejs";
@@ -25,8 +25,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   try {
     requireSameOrigin(request);
     const { id } = await params;
-    const text = await request.text();
-    if (Buffer.byteLength(text) > 256 * 1024) throw new APIError("draft_too_large", "This draft update is too large.", 413);
+    const text = await readBody(request, 256 * 1024);
     const cookie = guestCookie();
     const token = request.cookies.get(cookie.name)?.value;
     const result = await saveDraft(id, token, JSON.parse(text), request.cookies.get(cookieSettings().session)?.value);

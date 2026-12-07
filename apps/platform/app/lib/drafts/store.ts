@@ -62,6 +62,7 @@ async function applicationUser(form: Application, sessionCookie: string | undefi
 async function withDraft<T>(formId: string, token: string | undefined, user: string | null,
   work: (db: PoolClient, row: DraftRow | undefined, guest: string | null) => Promise<T>) {
   const db = await database().connect();
+  let releaseError: Error | undefined;
   try {
     await db.query("BEGIN");
     await db.query("SET LOCAL lock_timeout = '5s'");
@@ -83,11 +84,14 @@ async function withDraft<T>(formId: string, token: string | undefined, user: str
     const result = await work(db, row, guest);
     await db.query("COMMIT");
     return result;
-  } catch (error) { await db.query("ROLLBACK"); throw error; }
-  finally { db.release(); }
+  } catch (error) {
+    try { await db.query("ROLLBACK"); } catch (rollbackError) { releaseError = rollbackError as Error; }
+    throw error;
+  } finally { db.release(releaseError); }
 }
 
 export async function findDraft(formId: string, token: string | undefined, sessionCookie?: string): Promise<DraftInfo | null> {
+  if (!z.uuid().safeParse(formId).success) return null;
   const user = (await getSession(sessionCookie))?.user.id ?? null;
   return withDraft(formId, token, user, async (_db, row) => row ? info(row) : null);
 }
@@ -145,10 +149,18 @@ export async function saveDraft(formId: string, token: string | undefined, input
     const questions = new Map(form.questions.map(question => [`${question.type}:${question.id}`, question]));
     // Last write wins for duplicate keys, matching the previous sequential upserts.
     const unique = [...new Map(answers.map(answer => [`${answer.type}:${answer.fieldId}`, answer])).values()];
+    const existing = new Set((await db.query("SELECT field_id, field_type FROM draft_answers WHERE draft_id=$1", [row.id])).rows
+      .map(answer => `${answer.field_type}:${answer.field_id}`));
+    let added = 0;
     for (const answer of unique) {
-      const question = questions.get(`${answer.type}:${answer.fieldId}`);
+      const key = `${answer.type}:${answer.fieldId}`;
+      const question = questions.get(key);
       if (question) validateAnswer(question, answer);
+      // Fields removed while an editor was open keep their stored answers.
+      else if (!existing.has(key)) added++;
     }
+    // Bound growth from stale or forged field IDs.
+    if (existing.size + added > 1000) throw new APIError("draft_too_large", "This draft has too many saved fields.", 413);
     if (unique.length) {
       const values = unique.map((_, index) =>
         `($${index * 6 + 1},$${index * 6 + 2},$${index * 6 + 3},$${index * 6 + 4},$${index * 6 + 5},$${index * 6 + 6})`).join(",");
