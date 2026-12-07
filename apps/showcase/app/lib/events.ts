@@ -97,7 +97,8 @@ export async function getHeroThemeDescription() {
 }
 
 export async function getLatestEvent() {
-  const event = await readRemoteEvent?.();
+  let event;
+  try { event = await readRemoteEvent?.(); } catch { event = undefined; }
   if (event) return event;
 
   return readFile(join(process.cwd(), "EVENTS.yml"), "utf8")

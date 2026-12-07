@@ -9,6 +9,10 @@ import { emojiImageSources } from "./CommitteeSections";
 import { sectionThreeImages } from "./HeroScroll";
 import LoadingOverlay from "./LoadingOverlay";
 
+function withTimeout<T>(promise: Promise<T>, ms: number) {
+  return Promise.race([promise, new Promise<void>((resolve) => setTimeout(resolve, ms))]);
+}
+
 function decodeImages(sources: string[]) {
   return Promise.allSettled(
     sources.map((source) => {
@@ -34,7 +38,7 @@ export default function HomeLoadingOverlay() {
     void Promise.allSettled([
       loadSectionImages(sectionThreeImages),
       bill.decode(),
-      gem ? preloadGem(gem, amethyst) : Promise.resolve(),
+      gem ? withTimeout(preloadGem(gem, amethyst), 4000) : Promise.resolve(),
       decodeImages(emojiImageSources),
     ]).then(() => {
       if (active) setAssetsReady(true);

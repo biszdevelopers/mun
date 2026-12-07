@@ -14,6 +14,13 @@
   animation: progress 20s linear forwards;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .bar[data-state="loading"] {
+    animation: none;
+    transform: scaleX(0.5);
+  }
+}
+
 .bar[data-state="finishing"] {
   transition: transform 220ms ease-out;
 }

@@ -12,7 +12,7 @@ export default function Article() {
     <WikiArticle metadata={articleMetadata}>
       <h2>Response</h2>
       <p>
-        Email is <i>typically</i> reacable. We will try our best to respond to questions as soon as possible!
+        Email is <i>typically</i> reachable. We will try our best to respond to questions as soon as possible!
       </p>
       <h2>Leaders of BISZ MUN Club</h2>
       <p>

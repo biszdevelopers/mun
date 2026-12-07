@@ -105,7 +105,7 @@ export default function HeroScroll({
     let active = true;
     void loadSectionImages(sectionThreeImages).then((sources) => {
       if (active) setImageSources(sources);
-    });
+    }).catch(() => {});
     return () => {
       active = false;
     };

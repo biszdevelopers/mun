@@ -21,7 +21,7 @@ export default function ThemeSelect() {
     <div className={styles.field}>
       <span id={labelId}>Appearance</span>
       <Select
-        value={mounted ? theme : "system"}
+        value={mounted ? (theme ?? "system") : "system"}
         onValueChange={setTheme}
         disabled={!mounted}
       >
