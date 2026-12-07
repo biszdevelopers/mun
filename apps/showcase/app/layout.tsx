@@ -30,7 +30,23 @@ const notoSerif = localFont({
 export const metadata: Metadata = {
   title: "MISZMUN",
   description: "MUN website",
-  robots: { index: false, follow: false },
+  robots: {
+    index: false,
+    follow: false,
+    noarchive: true,
+    nosnippet: true,
+    noimageindex: true,
+    notranslate: true,
+    nocache: true,
+    googleBot: {
+      index: false,
+      follow: false,
+      noarchive: true,
+      nosnippet: true,
+      noimageindex: true,
+      notranslate: true,
+    },
+  },
   icons: { icon: { url: "/favicon.ico", type: "image/x-icon" } },
 };
 

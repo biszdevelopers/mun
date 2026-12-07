@@ -10,6 +10,23 @@ const nextConfig: NextConfig = {
   logging: {
     incomingRequests: { ignore: [/\/api\/auth\/callback/] },
   },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate, noai, noimageai",
+          },
+          {
+            key: "Referrer-Policy",
+            value: "no-referrer",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
