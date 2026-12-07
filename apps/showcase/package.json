@@ -10,7 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@basis/schema": "file:../../../basis-schema",
+    "@basis/schema": "file:../../basis-schema",
     "@biszmun/design": "*",
     "@gsap/react": "^2.1.2",
     "@radix-ui/react-select": "^2.4.1",

@@ -1,0 +1,3 @@
+[submodule "basis-schema"]
+	path = basis-schema
+	url = ../basis-schema.git
