@@ -1,6 +1,6 @@
 import "server-only";
 
-import { database } from "@biszmun/storage";
+import { database, readLimitedText } from "@biszmun/storage";
 import { logServerError } from "@biszmun/storage/logging";
 import { parseSettings } from "./schema";
 
@@ -16,7 +16,7 @@ export async function remoteSettings(url: string) {
     if (stored?.last_modified) headers["If-Modified-Since"] = stored.last_modified;
     const response = await fetch(url, { headers, redirect: "error", signal: AbortSignal.timeout(3000), cache: "no-store" });
     if (response.ok) {
-      const source = await response.text();
+      const source = await readLimitedText(response);
       const settings = parseSettings(source);
       await db.query(`INSERT INTO remote_documents(url,body,etag,last_modified) VALUES($1,$2,$3,$4)
         ON CONFLICT(url) DO UPDATE SET body=$2,etag=$3,last_modified=$4,checked_at=now()`,

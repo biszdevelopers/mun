@@ -46,7 +46,7 @@ export default async function ApplicationDetails({ params }: { params: Promise<{
             You can check the status of your application in the <a href="/status">status</a> section once it has been reviewed.
             </AlertDescription>
         </Alert>}
-        <div className={formStyles.markdown}><Markdown skipHtml>{form.description}</Markdown></div>
+        <div className={formStyles.markdown}><Markdown skipHtml components={{ img: ({ src, alt }) => typeof src === "string" && src.startsWith("https://assets.bisz.dev/") ? <img src={src} alt={alt ?? ""} /> : null }}>{form.description}</Markdown></div>
         {allowed && draft?.status === "submitted" ? (
           <div className={formStyles.submission}>
             <p className={formStyles.notice}>Your application has been submitted.{!form.resubmit && " Submission cannot be undone for this application."}</p>

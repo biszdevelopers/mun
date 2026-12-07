@@ -4,6 +4,7 @@ import { APIError } from "@basis/schema/api";
 import { z } from "zod";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { readLimitedText } from "@biszmun/storage";
 import { getSettings } from "../settings";
 import type { PlatformSettings } from "../settings/schema";
 import { FormCatalogCache } from "./cache";
@@ -27,7 +28,7 @@ function formCache() {
         await response.body?.cancel();
         throw new Error(`Application catalog request failed (HTTP ${response.status})`);
       }
-      return await response.json();
+      return JSON.parse(await readLimitedText(response, 10 * 1024 * 1024));
     } catch (error) {
       throw Object.assign(new APIError("forms_unavailable", "Applications are temporarily unavailable. Please try again later.", 503), {
         cause: new Error(`Application catalog request to ${url.split("?", 1)[0]} failed (timeout: ${FORM_FETCH_TIMEOUT_MS}ms).`, { cause: error }),

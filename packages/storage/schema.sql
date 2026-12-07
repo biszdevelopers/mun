@@ -17,8 +17,16 @@ CREATE TABLE IF NOT EXISTS remote_documents (
   url text PRIMARY KEY, body bytea NOT NULL, content_type text,
   etag text, last_modified text, checked_at timestamptz NOT NULL DEFAULT now()
 );
--- Form definitions now come from the UUID-keyed RAM catalog.
-DROP TABLE IF EXISTS applications;
+-- Form definitions now come from the UUID-keyed RAM catalog. Only drop the
+-- retired registry when it is empty so a deploy can never destroy rows.
+DO $$
+BEGIN
+  IF to_regclass('applications') IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM applications) THEN
+      DROP TABLE applications;
+    END IF;
+  END IF;
+END $$;
 CREATE TABLE IF NOT EXISTS guest_sessions (
   id_hash text PRIMARY KEY,
   expires_at timestamptz NOT NULL,

@@ -5,7 +5,15 @@ import { join } from "node:path";
 import { parse } from "yaml";
 import { createRemoteAsset } from "./remote-asset";
 
-const assetUrl = process.env.YAML_SOURCE_EVENTS?.trim();
+const assetUrl = (() => {
+  const value = process.env.YAML_SOURCE_EVENTS?.trim();
+  if (!value) return undefined;
+  const url = new URL(value);
+  if (url.origin !== "https://assets.bisz.dev" || url.username || url.password || url.hash || url.pathname === "/") {
+    throw new Error("YAML_SOURCE_EVENTS must be an HTTPS file URL on assets.bisz.dev.");
+  }
+  return url.href;
+})();
 const eventDate = new Intl.DateTimeFormat("en-US", {
   timeZone: "Asia/Shanghai",
   year: "numeric",

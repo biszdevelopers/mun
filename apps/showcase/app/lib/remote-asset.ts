@@ -1,7 +1,6 @@
 import "server-only";
 
-import { fetch } from "undici";
-import { database } from "@biszmun/storage";
+import { database, readLimitedText } from "@biszmun/storage";
 import { logServerError } from "@biszmun/storage/logging";
 
 export function createRemoteAsset<T>(url: string, parse: (source: string) => T) {
@@ -15,7 +14,7 @@ export function createRemoteAsset<T>(url: string, parse: (source: string) => T) 
       if (stored?.last_modified) headers['If-Modified-Since'] = stored.last_modified;
       const response = await fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(3000) });
       if (response.ok) {
-        const source = await response.text();
+        const source = await readLimitedText(response);
         const value = parse(source);
         await db.query(`INSERT INTO remote_documents(url,body,etag,last_modified) VALUES($1,$2,$3,$4)
           ON CONFLICT(url) DO UPDATE SET body=$2,etag=$3,last_modified=$4,checked_at=now()`,

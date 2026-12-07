@@ -29,7 +29,7 @@ export default async function FillApplication({ params }: { params: Promise<{ id
       <header className={styles.pageHeader}>
         <h1 className={styles.title}>{form.title}</h1>
       </header>
-      <div className={formStyles.markdown}><Markdown skipHtml>{form.description}</Markdown></div>
+      <div className={formStyles.markdown}><Markdown skipHtml components={{ img: ({ src, alt }) => typeof src === "string" && src.startsWith("https://assets.bisz.dev/") ? <img src={src} alt={alt ?? ""} /> : null }}>{form.description}</Markdown></div>
       <Alert className={formStyles.autosaveNotice}>
         <Info aria-hidden="true" />
         <AlertDescription>
