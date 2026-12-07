@@ -6,16 +6,21 @@ import { endSession } from "../../../lib/auth/session";
 
 export const runtime = "nodejs";
 
+function clearCookies(response: NextResponse) {
+  const cookies = cookieSettings();
+  response.cookies.set(cookies.session, "", { ...cookies.options, maxAge: 0 });
+  response.cookies.set(cookies.login, "", { ...cookies.options, maxAge: 0 });
+  return response;
+}
+
 export async function POST(request: NextRequest) {
   try {
     requireSameOrigin(request);
     const cookies = cookieSettings();
     await endSession(request.cookies.get(cookies.session)?.value);
-    const response = noStore(NextResponse.json(new APIResponse({ authenticated: false }).toJSON()));
-    response.cookies.set(cookies.session, "", { ...cookies.options, maxAge: 0 });
-    response.cookies.set(cookies.login, "", { ...cookies.options, maxAge: 0 });
-    return response;
+    return clearCookies(noStore(NextResponse.json(new APIResponse({ authenticated: false }).toJSON())));
   } catch (error) {
-    return authError(error, request);
+    // Clear the browser cookies even when the server-side session is already gone.
+    return clearCookies(authError(error, request));
   }
 }

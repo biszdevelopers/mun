@@ -140,7 +140,9 @@ export async function getSession(cookie: string | undefined, forceRefresh = fals
       wait = Math.min(wait * 2, 1000);
       continue;
     }
-    const payload = decrypt<SessionPayload>(stored.payload);
+    let payload: SessionPayload;
+    try { payload = decrypt<SessionPayload>(stored.payload); }
+    catch { await store.deleteSession(id); return null; }
     if (forceRefresh || stored.accessExpiresAt <= Date.now() + 30_000) {
       const owner = randomUUID();
       if (!await store.claimRefresh(id, owner, stored.payload)) {
@@ -199,7 +201,10 @@ export async function endSession(cookie: string | undefined) {
   if (!id) return;
   const stored = await authStore().session(id);
   await authStore().deleteSession(id);
-  if (stored) await revokeRefreshToken(decrypt<SessionPayload>(stored.payload).refreshToken);
+  if (stored) {
+    try { await revokeRefreshToken(decrypt<SessionPayload>(stored.payload).refreshToken); }
+    catch { /* The local session is already gone; nothing else can be revoked. */ }
+  }
 }
 
 // The one-hour app session authorizes its own profile image without a network
@@ -208,5 +213,7 @@ export async function pictureUser(cookie: string | undefined) {
   const id = await sessionId(cookie);
   if (!id) return null;
   const stored = await authStore().session(id);
-  return stored ? decrypt<SessionPayload>(stored.payload).user : null;
+  if (!stored) return null;
+  try { return decrypt<SessionPayload>(stored.payload).user; }
+  catch { await authStore().deleteSession(id); return null; }
 }
