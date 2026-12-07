@@ -12,51 +12,8 @@ import BottomBar from "./BottomBar";
 import RegistrationSection from "./RegistrationSection";
 import CommitteeSections from "./CommitteeSections";
 import { Button } from "./ui/button";
-import { loadSectionImages } from "../lib/section-images";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
-
-const sectionThree = {
-  title: "About BISZMUN",
-  description:
-    "BISZMUN is hosted by the BISZ Model United Nations Club, a student-led club that aims to develop students' research, communication and diplomacy skills.",
-  images: {
-    image1: [
-      "https://assets.bisz.dev/741ed5a49ef18c32c537032cf234a0abf9a7e46a7120531a6df08565f58fc3e7",
-      "/section-3-image-1.png",
-    ],
-    image2: [
-      "https://assets.bisz.dev/02a2516720c088e49b5cc571b29bfdf9f2814116aa6c07fef4556c914e159d50",
-      "/section-3-image-2.jpg",
-    ],
-    image3: [
-      "https://assets.bisz.dev/444f489240a9c9279f61690c9a6e9c479c19af95353aee8a596382fbdf58444c",
-      "/section-3-image-3.jpg",
-    ],
-    image4: [],
-    image5: [],
-    image6: [],
-    image7: [],
-    image8: [],
-    image9: [],
-  },
-};
-
-export const sectionThreeImages = sectionThree.images;
-
-const collageRevealOrder = [4, 0, 8, 2, 6, 3, 1, 7, 5];
-// Images 1–6 fill the two mobile columns; 7–9 add the desktop right column.
-const collageTiles = [
-  { position: styles.topLeft, image: "image1" },
-  { position: styles.topMiddle, image: "image2" },
-  { position: styles.topRight, image: "image7" },
-  { position: styles.middleLeft, image: "image3" },
-  { position: styles.middleCenter, image: "image4" },
-  { position: styles.middleRight, image: "image8" },
-  { position: styles.bottomLeft, image: "image5" },
-  { position: styles.bottomCenter, image: "image6" },
-  { position: styles.bottomRight, image: "image9" },
-];
 
 function CTATheme({
   theme,
@@ -92,27 +49,11 @@ export default function HeroScroll({
   const panel = useRef<HTMLDivElement>(null);
   const registrationScene = useRef<HTMLDivElement>(null);
   const committeesPanel = useRef<HTMLElement>(null);
-  const collage = useRef<HTMLDivElement>(null);
   const topNavigation = useRef<HTMLElement>(null);
-  const aboutSection = useRef<HTMLElement>(null);
   const [showTopNavigation, setShowTopNavigation] = useState(false);
   const [footerReached, setFooterReached] = useState(false);
-  const [imageSources, setImageSources] = useState<
-    Record<string, string | undefined>
-  >({});
-
   useEffect(() => {
-    let active = true;
-    void loadSectionImages(sectionThreeImages).then((sources) => {
-      if (active) setImageSources(sources);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    const footer = aboutSection.current?.parentElement?.querySelector("footer");
+    const footer = registrationScene.current?.parentElement?.querySelector("footer");
     if (!footer) return;
 
     const updateFooterVisibility = () => {
@@ -150,10 +91,9 @@ export default function HeroScroll({
   useGSAP(
     () => {
       const ctaPanel = panel.current;
-      const collageElement = collage.current;
       const sceneElement = scene.current;
       const navigation = topNavigation.current;
-      if (!ctaPanel || !collageElement || !sceneElement || !navigation) return;
+      if (!ctaPanel || !sceneElement || !navigation) return;
 
       const media = gsap.matchMedia();
       const smallScreen = window.matchMedia("(width < 64rem)");
@@ -172,9 +112,9 @@ export default function HeroScroll({
         const canvasTop = Math.max(0, ctaPanel.getBoundingClientRect().top);
         const offset = smallScreen.matches ? 0 : canvasTop;
         gsap.set(navigation, { y: offset });
-        if (aboutSection.current) {
+        if (registrationScene.current) {
           const navigationBounds = navigation.getBoundingClientRect();
-          const boundary = aboutSection.current.getBoundingClientRect().top;
+          const boundary = registrationScene.current.getBoundingClientRect().top;
           const whiteHeight = Math.max(
             0,
             Math.min(navigationBounds.height, boundary - navigationBounds.top),
@@ -188,7 +128,7 @@ export default function HeroScroll({
           if (committeesPanel.current) {
             const bounds = committeesPanel.current.getBoundingClientRect();
             const firstCommittee =
-              aboutSection.current.parentElement?.querySelector(
+              registrationScene.current.parentElement?.querySelector(
                 "[data-committee-section]",
               );
             const blueBottom = Math.min(
@@ -223,7 +163,7 @@ export default function HeroScroll({
           const sampleLine = window.innerHeight / 2;
           let visibleSection: Element | null =
             boundary <= sampleLine
-              ? aboutSection.current
+              ? registrationScene.current
               : canvasTop <= sampleLine
                 ? ctaPanel
                 : sceneElement.querySelector("section");
@@ -299,44 +239,6 @@ export default function HeroScroll({
             },
           },
         );
-
-        const tiles = collageElement.querySelectorAll(`.${styles.collageTile}`);
-        const orderedTiles = collageRevealOrder.map((index) => tiles[index]);
-
-        gsap
-          .timeline({
-            defaults: { stagger: 0.11 },
-            scrollTrigger: {
-              trigger: collageElement,
-              // Mobile fills the section and can be taller than the viewport.
-              // Reveal on entry rather than waiting for its bottom to be visible.
-              start: () =>
-                window.matchMedia("(width < 48rem)").matches
-                  ? "clamp(top 80%)"
-                  : "bottom bottom",
-              once: true,
-            },
-          })
-          .fromTo(
-            orderedTiles,
-            { z: -220 },
-            {
-              z: 0,
-              clearProps: "transform",
-              duration: 2,
-              ease: "power2.out",
-            },
-            0,
-          )
-          .to(
-            orderedTiles,
-            {
-              opacity: 1,
-              duration: 1.3,
-              ease: "power2.out",
-            },
-            0,
-          );
       });
 
       return () => {
@@ -389,40 +291,6 @@ export default function HeroScroll({
         </div>
       </div>
 
-      <section
-        ref={aboutSection}
-        id="about-us"
-        className={styles.sectionThree}
-        aria-labelledby="about-us-title"
-      >
-        <div className={styles.sectionThreeCopy}>
-          <h2 id="about-us-title">{sectionThree.title}</h2>
-          <p>{sectionThree.description}</p>
-          <Button
-            asChild
-            className="mt-6 bg-black text-white hover:bg-black/90 focus-visible:outline-black"
-          >
-            <Link href="/about">More About Us</Link>
-          </Button>
-        </div>
-        <div ref={collage} className={styles.collage} aria-hidden="true">
-          <div className={styles.collageArtwork}>
-            {collageTiles.map(({ position, image }) => (
-              <div
-                key={position}
-                className={`${styles.collageTile} ${position}`}
-                style={
-                  imageSources[image]
-                    ? {
-                        backgroundImage: `url(${JSON.stringify(imageSources[image])})`,
-                      }
-                    : undefined
-                }
-              />
-            ))}
-          </div>
-        </div>
-      </section>
       <div ref={registrationScene} className={styles.scrollScene}>
         <div className={styles.scrollStage}>
           <RegistrationSection />
