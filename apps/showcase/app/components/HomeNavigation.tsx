@@ -13,9 +13,6 @@ export default function HomeNavigation() {
         <a href="#theme">Theme</a>
       </li>
       <li>
-        <a href="#about-us">About Us</a>
-      </li>
-      <li>
         <a
           href={platformUrl}
           target="_blank"

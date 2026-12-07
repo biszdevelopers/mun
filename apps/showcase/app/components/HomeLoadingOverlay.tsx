@@ -2,11 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-import { loadSectionImages } from "../lib/section-images";
 import { amethyst, preloadGem } from "../lib/gem-renderer";
 import styles from "../page.module.css";
 import { emojiImageSources } from "./CommitteeSections";
-import { sectionThreeImages } from "./HeroScroll";
 import LoadingOverlay from "./LoadingOverlay";
 
 function decodeImages(sources: string[]) {
@@ -32,7 +30,6 @@ export default function HomeLoadingOverlay() {
     );
     // Include shader compilation and the actual gem's first frame in the loader.
     void Promise.allSettled([
-      loadSectionImages(sectionThreeImages),
       bill.decode(),
       gem ? preloadGem(gem, amethyst) : Promise.resolve(),
       decodeImages(emojiImageSources),
