@@ -64,15 +64,19 @@ async function withDraft<T>(formId: string, token: string | undefined, user: str
   const db = await database().connect();
   try {
     await db.query("BEGIN");
+    await db.query("SET LOCAL lock_timeout = '5s'");
     if (user) await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [`draft-user:${user}:${formId}`]);
     let guest = await guestId(token, db);
     if (guest) {
       await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [`draft-guest:${guest}:${formId}`]);
       if (!await renewGuest(guest, db)) guest = null;
     }
-    let row = (await db.query<DraftRow>(`SELECT * FROM application_drafts WHERE form_id=$1 AND
-      ((user_id=$3 AND $3::text IS NOT NULL) OR (guest_id=$2 AND ($3::text IS NULL OR user_id IS NULL)))
-      ORDER BY CASE WHEN user_id=$3 THEN 0 ELSE 1 END LIMIT 1 FOR UPDATE`, [formId, guest, user])).rows[0];
+    let row: DraftRow | undefined;
+    if (user || guest) {
+      row = (await db.query<DraftRow>(`SELECT * FROM application_drafts WHERE form_id=$1 AND
+        ((user_id=$3 AND $3::text IS NOT NULL) OR (guest_id=$2 AND ($3::text IS NULL OR user_id IS NULL)))
+        ORDER BY CASE WHEN user_id=$3 THEN 0 ELSE 1 END LIMIT 1 FOR UPDATE`, [formId, guest, user])).rows[0];
+    }
     if (row && user && !row.user_id) {
       row = (await db.query<DraftRow>("UPDATE application_drafts SET user_id=$2 WHERE id=$1 RETURNING *", [row.id, user])).rows[0];
     }

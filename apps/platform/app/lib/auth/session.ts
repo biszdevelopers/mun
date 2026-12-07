@@ -130,12 +130,14 @@ export async function getSession(cookie: string | undefined, forceRefresh = fals
   if (!id) return null;
   const store = authStore();
   const deadline = Date.now() + 10_000;
+  let wait = 50;
   while (Date.now() < deadline) {
     const stored = await store.session(id);
     if (!stored) return null;
     if (stored.refreshOwner && stored.refreshUntil! > Date.now()) {
       forceRefresh = false;
-      await delay(50);
+      await delay(wait);
+      wait = Math.min(wait * 2, 1000);
       continue;
     }
     const payload = decrypt<SessionPayload>(stored.payload);

@@ -55,28 +55,49 @@ async function fetchPicture(user: Pick<SessionUser, "id" | "picture">) {
   return { bytes: new Uint8Array(Buffer.concat(chunks)), type };
 }
 
-export async function profilePicture(user: Pick<SessionUser, "id" | "picture">) {
+const pending = new Map<string, Promise<{ bytes: Uint8Array; type: string }>>();
+
+export function profilePicture(user: Pick<SessionUser, "id" | "picture">) {
   const issuer = authConfig().issuer;
   const source = createHash("sha256").update(user.picture || "default").digest("hex");
+  const key = `${issuer}:${user.id}:${source}`;
+  const inFlight = pending.get(key);
+  if (inFlight) return inFlight;
+  const task = loadPicture(user, issuer, source).finally(() => pending.delete(key));
+  pending.set(key, task);
+  return task;
+}
+
+// Concurrent requests in this process share one download. Across processes a
+// duplicate download is possible but bounded; the advisory lock only guards the
+// short database write, never the network fetch.
+async function loadPicture(user: Pick<SessionUser, "id" | "picture">, issuer: string, source: string) {
+  const read = async () => (await database().query(
+    "SELECT image, content_type, updated_at FROM profile_pictures WHERE issuer=$1 AND subject=$2 AND source=$3",
+    [issuer, user.id, source],
+  )).rows[0];
+  const cached = await read();
+  if (cached && Date.now() - cached.updated_at.getTime() < 3600_000) {
+    return { bytes: new Uint8Array(cached.image), type: cached.content_type as string };
+  }
+  let picture;
+  try { picture = await fetchPicture(user); }
+  catch (error) {
+    if (!cached) throw error;
+    return { bytes: new Uint8Array(cached.image), type: cached.content_type as string };
+  }
   const client = await database().connect();
   try {
     await client.query("BEGIN");
-    // Different app processes must not download the same picture concurrently.
+    // Different app processes must not store the same picture concurrently.
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`picture:${issuer}:${user.id}`]);
-    const previous = (await client.query(
+    const stored = (await client.query(
       "SELECT image, content_type, updated_at FROM profile_pictures WHERE issuer=$1 AND subject=$2 AND source=$3",
       [issuer, user.id, source],
     )).rows[0];
-    if (previous && Date.now() - previous.updated_at.getTime() < 3600_000) {
+    if (stored && Date.now() - stored.updated_at.getTime() < 3600_000) {
       await client.query("COMMIT");
-      return { bytes: new Uint8Array(previous.image), type: previous.content_type as string };
-    }
-    let picture;
-    try { picture = await fetchPicture(user); }
-    catch (error) {
-      if (!previous) throw error;
-      await client.query("COMMIT");
-      return { bytes: new Uint8Array(previous.image), type: previous.content_type as string };
+      return { bytes: new Uint8Array(stored.image), type: stored.content_type as string };
     }
     await client.query(`INSERT INTO profile_pictures(issuer,subject,source,content_type,image) VALUES($1,$2,$3,$4,$5)
       ON CONFLICT(issuer,subject) DO UPDATE SET source=$3,content_type=$4,image=$5,updated_at=now()`,
