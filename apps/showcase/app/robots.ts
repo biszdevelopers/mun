@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
 
-const crawlers = [
+// Search engines must be able to crawl so they can read the noindex signals;
+// blocking them entirely can leave bare URLs listed in results. Everything
+// else, especially AI and archive crawlers, stays disallowed.
+const searchEngines = [
   "Googlebot",
   "Googlebot-Image",
   "Googlebot-News",
@@ -12,6 +15,9 @@ const crawlers = [
   "Sogou",
   "Exabot",
   "Applebot",
+];
+
+const blocked = [
   "Applebot-Extended",
   "ia_archiver",
   "GPTBot",
@@ -39,7 +45,8 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       { userAgent: "*", disallow: "/" },
-      { userAgent: crawlers, disallow: "/" },
+      { userAgent: searchEngines, allow: "/" },
+      { userAgent: blocked, disallow: "/" },
     ],
   };
 }

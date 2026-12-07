@@ -46,8 +46,13 @@ export const metadata: Metadata = {
       nosnippet: true,
       noimageindex: true,
       notranslate: true,
+      nocache: true,
+      "max-video-preview": 0,
+      "max-image-preview": "none",
+      "max-snippet": 0,
     },
   },
+  referrer: "no-referrer",
   icons: { icon: { url: "/favicon.ico", type: "image/x-icon" } },
 };
 
