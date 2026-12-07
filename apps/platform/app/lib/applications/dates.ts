@@ -1,7 +1,15 @@
+const deadlineFormats = new Map<string, Intl.DateTimeFormat>();
+
 export function formatDeadline(seconds: number) {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
-  }).format(new Date(seconds * 1000));
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  let format = deadlineFormats.get(timeZone);
+  if (!format) {
+    format = new Intl.DateTimeFormat("en-US", {
+      timeZone, month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
+    });
+    deadlineFormats.set(timeZone, format);
+  }
+  return format.format(new Date(seconds * 1000));
 }
 
 export function formatTimeDelta(seconds: number, now: number) {

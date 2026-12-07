@@ -33,13 +33,21 @@ export function invalidToken() {
   return new APIError("invalid_token", "Invalid access token", 401);
 }
 
+const keySets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
+function jwksFor(jwksUri: string) {
+  let value = keySets.get(jwksUri);
+  if (!value) {
+    value = createRemoteJWKSet(new URL(jwksUri), { timeoutDuration: 5000, [customFetch]: providerFetch });
+    keySets.set(jwksUri, value);
+  }
+  return value;
+}
+
 export async function accessClaims(accessToken: string) {
   const config = authConfig();
   const metadata = (await provider()).serverMetadata();
   if (!metadata.jwks_uri) throw invalidToken();
-  const keySet = createRemoteJWKSet(new URL(metadata.jwks_uri), {
-    timeoutDuration: 5000, [customFetch]: providerFetch,
-  });
+  const keySet = jwksFor(metadata.jwks_uri);
   let payload;
   try {
     ({ payload } = await jwtVerify(accessToken, keySet, {

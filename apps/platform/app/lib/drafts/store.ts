@@ -18,9 +18,10 @@ function validateAnswer(question: Question, answer: DraftAnswer) {
 
 async function loadAnswers(db: PoolClient, draftId: string, form: Application) {
   const rows = (await db.query("SELECT * FROM draft_answers WHERE draft_id=$1", [draftId])).rows;
-  for (const question of form.questions.filter(question => question.type === "multiple")) {
-    if (rows.some(answer => answer.field_id === question.id && answer.field_type === "multiple")) continue;
-    const legacy = rows.find(answer => answer.field_id === question.id && answer.field_type === "text");
+  const byKey = new Map(rows.map(answer => [`${answer.field_type}:${answer.field_id}`, answer]));
+  for (const question of form.questions) {
+    if (question.type !== "multiple" || byKey.has(`multiple:${question.id}`)) continue;
+    const legacy = byKey.get(`text:${question.id}`);
     if (legacy?.text_value) {
       const migrated = await db.query(`INSERT INTO draft_answers(draft_id,field_id,field_type,text_values) VALUES($1,$2,'multiple',$3)
         ON CONFLICT(draft_id,field_id,field_type) DO NOTHING RETURNING *`, [draftId, question.id, [legacy.text_value]]);
@@ -137,13 +138,22 @@ export async function saveDraft(formId: string, token: string | undefined, input
     requireEditing(row);
     // Patch by stable ID and type, including fields removed while an editor was
     // open. Never replace the answer set or delete answers absent from a request.
-    for (const answer of answers) {
-      const question = form.questions.find(question => question.id === answer.fieldId && question.type === answer.type);
+    const questions = new Map(form.questions.map(question => [`${question.type}:${question.id}`, question]));
+    // Last write wins for duplicate keys, matching the previous sequential upserts.
+    const unique = [...new Map(answers.map(answer => [`${answer.type}:${answer.fieldId}`, answer])).values()];
+    for (const answer of unique) {
+      const question = questions.get(`${answer.type}:${answer.fieldId}`);
       if (question) validateAnswer(question, answer);
-      await db.query(`INSERT INTO draft_answers(draft_id,field_id,field_type,text_value,number_value,text_values) VALUES($1,$2,$3,$4,$5,$6)
-        ON CONFLICT(draft_id,field_id,field_type) DO UPDATE SET text_value=$4,number_value=$5,text_values=$6`,
-      [row.id, answer.fieldId, answer.type, ["text", "radio"].includes(answer.type) ? answer.value : null,
-        answer.type === "number" ? answer.value : null, ["multiple", "multiselect"].includes(answer.type) ? answer.value : null]);
+    }
+    if (unique.length) {
+      const values = unique.map((_, index) =>
+        `($${index * 6 + 1},$${index * 6 + 2},$${index * 6 + 3},$${index * 6 + 4},$${index * 6 + 5},$${index * 6 + 6})`).join(",");
+      const params = unique.flatMap(answer => [row.id, answer.fieldId, answer.type,
+        ["text", "radio"].includes(answer.type) ? answer.value : null,
+        answer.type === "number" ? answer.value : null,
+        ["multiple", "multiselect"].includes(answer.type) ? answer.value : null]);
+      await db.query(`INSERT INTO draft_answers(draft_id,field_id,field_type,text_value,number_value,text_values) VALUES ${values}
+        ON CONFLICT(draft_id,field_id,field_type) DO UPDATE SET text_value=EXCLUDED.text_value,number_value=EXCLUDED.number_value,text_values=EXCLUDED.text_values`, params);
     }
     const updated = await db.query<DraftRow>("UPDATE application_drafts SET updated_at=now() WHERE id=$1 RETURNING *", [row.id]);
     return { savedAt: updated.rows[0].updated_at.toISOString() };
@@ -157,16 +167,19 @@ export async function submitDraft(formId: string, token: string | undefined, ses
     if (!row) throw new APIError("draft_not_found", "Start this application before submitting it.", 404);
     if (row.status === "submitted") return info(row);
     requireOpen(form);
-    const answers = await loadAnswers(db, row.id, form);
+    const answers = new Map((await loadAnswers(db, row.id, form)).map(answer => [`${answer.field_type}:${answer.field_id}`, answer]));
     for (const question of form.questions) {
-      const answer = answers.find(answer => answer.field_id === question.id && answer.field_type === question.type);
+      const answer = answers.get(`${question.type}:${question.id}`);
       if (answer) validateAnswer(question, { fieldId: question.id, type: question.type,
         value: question.type === "number" ? answer.number_value : ["multiple", "multiselect"].includes(question.type) ? answer.text_values : answer.text_value } as DraftAnswer);
     }
-    const missing = form.questions.filter(question => question.required && !answers.some(answer =>
-      answer.field_id === question.id && answer.field_type === question.type &&
-      (["text", "radio"].includes(question.type) ? Boolean(answer.text_value?.trim()) : question.type === "number"
-        ? answer.number_value !== null : Boolean(answer.text_values?.some((value: string) => value.trim())))));
+    const missing = form.questions.filter(question => {
+      if (!question.required) return false;
+      const answer = answers.get(`${question.type}:${question.id}`);
+      if (!answer) return true;
+      return ["text", "radio"].includes(question.type) ? !answer.text_value?.trim() : question.type === "number"
+        ? answer.number_value === null : !answer.text_values?.some((value: string) => value.trim());
+    });
     if (missing.length) throw new APIError("incomplete_application", "Complete all required fields.", 400);
     const submitted = await db.query<DraftRow>("UPDATE application_drafts SET status='submitted',submitted_at=now(),updated_at=now() WHERE id=$1 RETURNING *", [row.id]);
     return info(submitted.rows[0]);
