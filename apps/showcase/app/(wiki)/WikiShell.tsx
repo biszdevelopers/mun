@@ -31,6 +31,10 @@ export default function WikiShell({ children }: { children: ReactNode }) {
         )?.textContent ?? "Wiki",
       );
       const used = new Set<string>();
+      // Seed with existing element ids so generated heading anchors never duplicate them.
+      for (const element of content.querySelectorAll("[id]")) {
+        if (!/^H[1-6]$/.test(element.tagName)) used.add(element.id);
+      }
       const outline = Array.from(content.querySelectorAll("h2, h3")).map(
         (heading) => {
           const title = heading.textContent ?? "";

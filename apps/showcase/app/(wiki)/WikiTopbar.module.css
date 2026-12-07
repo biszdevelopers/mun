@@ -65,11 +65,11 @@
 .trigger:hover,
 .trigger[aria-expanded="true"],
 .external:hover {
-  background: var(--color-un);
+  background: var(--color-un-700);
   color: white;
 }
 .trigger:focus-visible {
-  outline: 2px solid var(--color-un);
+  outline: 2px solid white;
   outline-offset: 3px;
 }
 .trigger svg {
