@@ -2,7 +2,7 @@
 
 import ErrorPage from "./error";
 
-export default function GlobalError() {
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="en">
       <head>
@@ -10,7 +10,7 @@ export default function GlobalError() {
         <meta name="referrer" content="no-referrer" />
       </head>
       <body>
-        <ErrorPage />
+        <ErrorPage error={error} reset={reset} />
       </body>
     </html>
   );

@@ -2,6 +2,7 @@ import "server-only";
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { cache } from "react";
 import { parse } from "yaml";
 import { createRemoteAsset } from "./remote-asset";
 
@@ -96,7 +97,8 @@ export async function getHeroThemeDescription() {
   return (await getLatestEvent())?.theme_description ?? "";
 }
 
-export async function getLatestEvent() {
+// Several Suspense boundaries on the homepage request the same event.
+export const getLatestEvent = cache(async () => {
   let event;
   try { event = await readRemoteEvent?.(); } catch { event = undefined; }
   if (event) return event;
@@ -104,4 +106,4 @@ export async function getLatestEvent() {
   return readFile(join(process.cwd(), "EVENTS.yml"), "utf8")
     .then(parseEvent)
     .catch(() => undefined);
-}
+});

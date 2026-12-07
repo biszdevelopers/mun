@@ -34,7 +34,9 @@ export async function readBody(request: Request, maxBytes: number) {
 }
 
 export function draftError(error: unknown, html = false, request?: Request) {
-  const failure = error instanceof APIError ? error : error instanceof ZodError || error instanceof SyntaxError
+  // A second zod copy can live across the @basis/schema boundary, so instanceof is not reliable.
+  const isZodError = error instanceof ZodError || (error as { name?: string } | null)?.name === "ZodError";
+  const failure = error instanceof APIError ? error : isZodError || error instanceof SyntaxError
     ? new APIError("invalid_draft", "Please check the draft fields and try again.", 400)
     : new APIError("internal_server_error", "The draft could not be loaded or saved. Please try again.", 500);
   logServerError(error, {

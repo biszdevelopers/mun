@@ -25,14 +25,20 @@ async function loadFirstAvailable(
   }
 }
 
-let pending: Promise<Record<string, string | undefined>> | undefined;
+const pending = new Map<string, Promise<Record<string, string | undefined>>>();
 
 export function loadSectionImages(images: Record<string, string[]>) {
   // Share the selected sources between the loading screen and the collage.
-  return (pending ??= Promise.all(
+  const key = JSON.stringify(images);
+  const existing = pending.get(key);
+  if (existing) return existing;
+  const task = Promise.all(
     Object.entries(images).map(
-      async ([key, sources]) =>
-        [key, await loadFirstAvailable(sources)] as const,
+      async ([name, sources]) =>
+        [name, await loadFirstAvailable(sources)] as const,
     ),
-  ).then((entries) => Object.fromEntries(entries)));
+  ).then((entries) => Object.fromEntries(entries))
+    .catch((error) => { pending.delete(key); throw error; });
+  pending.set(key, task);
+  return task;
 }

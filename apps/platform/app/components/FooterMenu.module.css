@@ -52,7 +52,7 @@
 
 .links a:hover,
 .links a:focus-visible {
-  background-color: var(--color-un);
+  background-color: var(--color-un-700);
 }
 
 @media (width < 64rem) {

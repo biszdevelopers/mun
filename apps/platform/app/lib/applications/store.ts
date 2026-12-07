@@ -59,11 +59,12 @@ export async function getApplication(id: string) {
 }
 
 export function availableApplications(forms: Application[], settings: PlatformSettings, now = Date.now()) {
-  for (const form of forms) {
+  const time = now / 1000;
+  const open = forms.filter((form) => form.open <= time && time < form.close);
+  for (const form of open) {
     if (!settings.application[String(form.category)]) throw new Error(`Unknown application category: ${form.category}`);
   }
-  return forms.filter((form) => form.open <= now / 1000 && now / 1000 < form.close)
-    .sort((a, b) => a.close - b.close || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
+  return open.sort((a, b) => a.close - b.close || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
 }
 
 export async function listAvailableApplications() {

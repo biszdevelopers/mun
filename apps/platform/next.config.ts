@@ -4,7 +4,7 @@ import path from "node:path";
 const nextConfig: NextConfig = {
   experimental: { serverComponentsHmrCache: false },
   turbopack: {
-    root: path.resolve(__dirname, "../../.."),
+    root: path.resolve(__dirname, "../.."),
   },
   allowedDevOrigins: ["192.168.0.23"],
   logging: {

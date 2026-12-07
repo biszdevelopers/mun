@@ -1,11 +1,13 @@
 import "server-only";
 import { Pool } from "pg";
+import { logServerError } from "./logging";
 
 const connection = globalThis as typeof globalThis & { munDatabase?: Pool };
 
 export function database() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required.");
-  return connection.munDatabase ??= new Pool({
+  if (connection.munDatabase) return connection.munDatabase;
+  const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
     max: 10,
     connectionTimeoutMillis: 5000,
@@ -16,6 +18,12 @@ export function database() {
     application_name: "biszmun",
     ...(process.env.DATABASE_SCHEMA ? { options: `-c search_path=${schemaName(process.env.DATABASE_SCHEMA)}` } : {}),
   });
+  // Without a listener an idle-client error would crash the process.
+  pool.on("error", (error) => {
+    logServerError(error, { app: "platform", status: 503, errorCode: "database_connection" });
+  });
+  connection.munDatabase = pool;
+  return pool;
 }
 
 export async function readLimitedBytes(response: Response, maxBytes = 1024 * 1024) {

@@ -64,7 +64,9 @@ export async function completeLogin(id: string | undefined, callback: URL, oldCo
   }
   const stored = await authStore().consumeLogin(id, state);
   if (!stored) throw new APIError("invalid_login_state", "This sign-in attempt is invalid or expired. Start sign-in again.", 400);
-  const login = decrypt<Login>(stored);
+  let login: Login;
+  try { login = decrypt<Login>(stored); }
+  catch { throw new APIError("invalid_login_state", "This sign-in attempt is invalid or expired. Start sign-in again.", 400); }
   if (callback.searchParams.has("error")) {
     throw new APIError("access_denied", "Sign-in was cancelled or denied.", 400);
   }
