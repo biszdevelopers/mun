@@ -31,6 +31,7 @@ const notoSerif = localFont({
 export const metadata: Metadata = {
   title: "My BISZMUN",
   description: "The BISZMUN participant platform.",
+  robots: { index: false, follow: false },
   icons: { icon: { url: "/favicon.ico", type: "image/x-icon" } },
 };
 
