@@ -50,7 +50,7 @@ export default function NavigationLoadingBar() {
         removeSnapshot = capturePageSnapshot();
       }
       destination = nextRoute;
-      // A cancelled, redirected or stalled navigation must not hide the page forever.
+      // A canceled, redirected or stalled navigation must not hide the page forever.
       clearTimeout(watchdog);
       watchdog = setTimeout(() => {
         destination = window.location.pathname + window.location.search;

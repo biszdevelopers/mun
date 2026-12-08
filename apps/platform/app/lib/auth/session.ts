@@ -68,7 +68,7 @@ export async function completeLogin(id: string | undefined, callback: URL, oldCo
   try { login = decrypt<Login>(stored); }
   catch { throw new APIError("invalid_login_state", "This sign-in attempt is invalid or expired. Start sign-in again.", 400); }
   if (callback.searchParams.has("error")) {
-    throw new APIError("access_denied", "Sign-in was cancelled or denied.", 400);
+    throw new APIError("access_denied", "Sign-in was canceled or denied.", 400);
   }
   const config = authConfig();
   const url = new URL(config.redirectUri);
