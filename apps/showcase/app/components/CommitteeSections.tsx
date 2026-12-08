@@ -481,7 +481,7 @@ function CommitteeSection({
         <div className={styles.emojiField}>
           {emojis.map((emoji, index) => (
             <div
-              key={emoji}
+              key={`${emoji}-${index}`}
               className={`${styles.emoji}${emoji === "hundred-dollar-bill" ? ` ${styles.bill}` : ""}${id === "ecosoc" && emoji === "handshake" ? ` ${styles.sideEmoji}` : ""}`}
               style={
                 {

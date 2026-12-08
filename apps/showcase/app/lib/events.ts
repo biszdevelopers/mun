@@ -2,10 +2,19 @@ import "server-only";
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { cache } from "react";
 import { parse } from "yaml";
 import { createRemoteAsset } from "./remote-asset";
 
-const assetUrl = process.env.YAML_SOURCE_EVENTS?.trim();
+const assetUrl = (() => {
+  const value = process.env.YAML_SOURCE_EVENTS?.trim();
+  if (!value) return undefined;
+  const url = new URL(value);
+  if (url.origin !== "https://assets.bisz.dev" || url.username || url.password || url.hash || url.pathname === "/") {
+    throw new Error("YAML_SOURCE_EVENTS must be an HTTPS file URL on assets.bisz.dev.");
+  }
+  return url.href;
+})();
 const eventDate = new Intl.DateTimeFormat("en-US", {
   timeZone: "Asia/Shanghai",
   year: "numeric",
@@ -88,11 +97,13 @@ export async function getHeroThemeDescription() {
   return (await getLatestEvent())?.theme_description ?? "";
 }
 
-export async function getLatestEvent() {
-  const event = await readRemoteEvent?.();
+// Several Suspense boundaries on the homepage request the same event.
+export const getLatestEvent = cache(async () => {
+  let event;
+  try { event = await readRemoteEvent?.(); } catch { event = undefined; }
   if (event) return event;
 
   return readFile(join(process.cwd(), "EVENTS.yml"), "utf8")
     .then(parseEvent)
     .catch(() => undefined);
-}
+});

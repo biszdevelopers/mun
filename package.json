@@ -11,9 +11,9 @@
     "dev": "concurrently --kill-others --kill-timeout 5000 --names showcase,platform \"cd apps/showcase && npm run dev\" \"cd apps/platform && npm run dev\"",
     "dev:showcase": "cd apps/showcase && npm run dev",
     "dev:platform": "cd apps/platform && npm run dev",
-    "build": "(cd apps/showcase && npm run build) && (cd apps/platform && npm run build)",
-    "start": "concurrently --kill-others --kill-timeout 5000 --names showcase,platform \"cd apps/showcase && npm run start\" \"cd apps/platform && npm run start\"",
-    "typecheck": "(cd apps/showcase && npm run typecheck) && (cd apps/platform && npm run typecheck)",
+    "build": "npm run build --workspace=apps/showcase && npm run build --workspace=apps/platform",
+    "start": "concurrently --kill-others --kill-timeout 5000 --names showcase,platform \"npm run start --workspace=apps/showcase\" \"npm run start --workspace=apps/platform\"",
+    "typecheck": "npm run typecheck --workspace=apps/showcase && npm run typecheck --workspace=apps/platform",
     "db:migrate": "node --env-file=apps/platform/.env packages/storage/migrate.mjs"
   },
   "devDependencies": {
@@ -22,7 +22,6 @@
     "@types/pg": "^8.23.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "@types/three": "^0.187.0",
     "concurrently": "^9.2.1",
     "tailwindcss": "^4.3.5",
     "typescript": "7.0.2"

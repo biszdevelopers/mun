@@ -33,8 +33,15 @@ export default function Article() {
         issues.
       </p>
 
-      <img src="https://assets.bisz.dev/444f489240a9c9279f61690c9a6e9c479c19af95353aee8a596382fbdf58444c"></img>
-      <figcaption><i>The wrong place with the right guys (2025)</i></figcaption>
+      <figure>
+        <img
+          src="https://assets.bisz.dev/444f489240a9c9279f61690c9a6e9c479c19af95353aee8a596382fbdf58444c"
+          alt="BISZMUN members together at a conference in 2025"
+          loading="lazy"
+          style={{ maxWidth: "100%", height: "auto" }}
+        />
+        <figcaption><i>The wrong place with the right guys (2025)</i></figcaption>
+      </figure>
 
       <h2>Contacts</h2>
       <p>You can contact us through a variety of methods specified in our <a href="/contact">Contact Us</a> page!</p>

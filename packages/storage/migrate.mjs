@@ -6,6 +6,7 @@ const db = new Pool({ connectionString: process.env.DATABASE_URL });
 const client = await db.connect();
 try {
   await client.query('BEGIN');
+  await client.query("SELECT pg_advisory_xact_lock(hashtext('biszmun_schema_migration'))");
   await client.query(await readFile(new URL('./schema.sql', import.meta.url), 'utf8'));
   await client.query('COMMIT');
   console.log('PostgreSQL schema is ready.');

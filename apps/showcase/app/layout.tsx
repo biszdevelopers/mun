@@ -28,7 +28,7 @@ const notoSerif = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "MISZMUN",
+  title: "BISZMUN",
   description: "MUN website",
   robots: {
     index: false,
@@ -45,8 +45,13 @@ export const metadata: Metadata = {
       nosnippet: true,
       noimageindex: true,
       notranslate: true,
+      nocache: true,
+      "max-video-preview": 0,
+      "max-image-preview": "none",
+      "max-snippet": 0,
     },
   },
+  referrer: "no-referrer",
   icons: { icon: { url: "/favicon.ico", type: "image/x-icon" } },
 };
 
@@ -68,6 +73,9 @@ export default function RootLayout({
       className={`${geologica.className} ${notoSerif.variable}`}
     >
       <body>
+        <noscript>
+          <style>{`[data-page-reveal]{visibility:visible!important}[data-page-loading]{display:none!important}`}</style>
+        </noscript>
         <PageLoadingProvider>
           <Suspense fallback={null}>
             <NavigationLoadingBar />

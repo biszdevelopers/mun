@@ -34,6 +34,22 @@ export function cookieSettings() {
   };
 }
 
+const derivedKeys = new Map<string, { signingKey: Buffer; encryptionKey: Buffer }>();
+function deriveKeys(secret: string) {
+  const cached = derivedKeys.get(secret);
+  if (cached) return cached;
+  const key = Buffer.from(secret, "base64url");
+  if (key.length !== 32) {
+    throw new APIError("auth_not_configured", "Authentication is not configured.", 503);
+  }
+  const value = {
+    signingKey: Buffer.from(hkdfSync("sha256", key, "", "mybiszmun-session", 32)),
+    encryptionKey: Buffer.from(hkdfSync("sha256", key, "", "mybiszmun-token-storage", 32)),
+  };
+  derivedKeys.set(secret, value);
+  return value;
+}
+
 export function authConfig() {
   const issuer = process.env.BASIS_AUTH_ISSUER;
   const clientId = process.env.BASIS_AUTH_CLIENT_ID;
@@ -42,10 +58,7 @@ export function authConfig() {
   if (!issuer || !clientId || !clientSecret || !secret) {
     throw new APIError("auth_not_configured", "Authentication is not configured.", 503);
   }
-  const key = Buffer.from(secret, "base64url");
-  if (key.length !== 32) {
-    throw new APIError("auth_not_configured", "Authentication is not configured.", 503);
-  }
+  const { signingKey, encryptionKey } = deriveKeys(secret);
   const scope = process.env.BASIS_AUTH_SCOPES || "openid profile email offline_access mun.access";
   const scopes = new Set(scope.split(/\s+/));
   if (!["openid", "offline_access", "mun.access"].every((value) => scopes.has(value))) {
@@ -59,8 +72,8 @@ export function authConfig() {
     scope,
     origin: appOrigin(),
     redirectUri: `${appOrigin()}/api/auth/callback`,
-    signingKey: Buffer.from(hkdfSync("sha256", key, "", "mybiszmun-session", 32)),
-    encryptionKey: Buffer.from(hkdfSync("sha256", key, "", "mybiszmun-token-storage", 32)),
+    signingKey,
+    encryptionKey,
   };
 }
 

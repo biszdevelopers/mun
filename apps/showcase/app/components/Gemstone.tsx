@@ -153,7 +153,7 @@ export default function Gemstone({
       visible = entry.isIntersecting;
       refresh();
     });
-    observer.observe(stage);
+    observer.observe(target);
     const resize = new ResizeObserver(refresh);
     resize.observe(target);
     stage.addEventListener("pointermove", move, { passive: true });

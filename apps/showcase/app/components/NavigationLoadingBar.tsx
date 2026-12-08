@@ -31,6 +31,7 @@ export default function NavigationLoadingBar() {
     let startedAt = performance.now();
     let finishTimer: ReturnType<typeof setTimeout> | undefined;
     let revealTimer: ReturnType<typeof setTimeout> | undefined;
+    let watchdog: ReturnType<typeof setTimeout> | undefined;
     let frame = 0;
     let finishing = false;
     let restoreFragment = true;
@@ -49,6 +50,12 @@ export default function NavigationLoadingBar() {
         removeSnapshot = capturePageSnapshot();
       }
       destination = nextRoute;
+      // A canceled, redirected or stalled navigation must not hide the page forever.
+      clearTimeout(watchdog);
+      watchdog = setTimeout(() => {
+        destination = window.location.pathname + window.location.search;
+        check();
+      }, 15_000);
       restoreFragment = scrollToFragment;
       resetScrollToTop = scrollToFragment && preserveView;
       const wasFinishing = finishing;
@@ -90,6 +97,7 @@ export default function NavigationLoadingBar() {
         const target = document.getElementById(id) ?? document.getElementsByName(id)[0];
         target?.scrollIntoView({ behavior: "instant", block: "start" });
       }
+      clearTimeout(watchdog);
       removeSnapshot?.();
       removeSnapshot = undefined;
     }
@@ -180,6 +188,7 @@ export default function NavigationLoadingBar() {
     return () => {
       observer.disconnect();
       cancelFinish();
+      clearTimeout(watchdog);
       removeSnapshot?.();
       checkReadiness.current = () => {};
       document.removeEventListener("click", startNavigation, true);

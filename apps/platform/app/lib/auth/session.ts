@@ -64,9 +64,11 @@ export async function completeLogin(id: string | undefined, callback: URL, oldCo
   }
   const stored = await authStore().consumeLogin(id, state);
   if (!stored) throw new APIError("invalid_login_state", "This sign-in attempt is invalid or expired. Start sign-in again.", 400);
-  const login = decrypt<Login>(stored);
+  let login: Login;
+  try { login = decrypt<Login>(stored); }
+  catch { throw new APIError("invalid_login_state", "This sign-in attempt is invalid or expired. Start sign-in again.", 400); }
   if (callback.searchParams.has("error")) {
-    throw new APIError("access_denied", "Sign-in was cancelled or denied.", 400);
+    throw new APIError("access_denied", "Sign-in was canceled or denied.", 400);
   }
   const config = authConfig();
   const url = new URL(config.redirectUri);
@@ -130,15 +132,19 @@ export async function getSession(cookie: string | undefined, forceRefresh = fals
   if (!id) return null;
   const store = authStore();
   const deadline = Date.now() + 10_000;
+  let wait = 50;
   while (Date.now() < deadline) {
     const stored = await store.session(id);
     if (!stored) return null;
     if (stored.refreshOwner && stored.refreshUntil! > Date.now()) {
       forceRefresh = false;
-      await delay(50);
+      await delay(wait);
+      wait = Math.min(wait * 2, 1000);
       continue;
     }
-    const payload = decrypt<SessionPayload>(stored.payload);
+    let payload: SessionPayload;
+    try { payload = decrypt<SessionPayload>(stored.payload); }
+    catch { await store.deleteSession(id); return null; }
     if (forceRefresh || stored.accessExpiresAt <= Date.now() + 30_000) {
       const owner = randomUUID();
       if (!await store.claimRefresh(id, owner, stored.payload)) {
@@ -197,7 +203,10 @@ export async function endSession(cookie: string | undefined) {
   if (!id) return;
   const stored = await authStore().session(id);
   await authStore().deleteSession(id);
-  if (stored) await revokeRefreshToken(decrypt<SessionPayload>(stored.payload).refreshToken);
+  if (stored) {
+    try { await revokeRefreshToken(decrypt<SessionPayload>(stored.payload).refreshToken); }
+    catch { /* The local session is already gone; nothing else can be revoked. */ }
+  }
 }
 
 // The one-hour app session authorizes its own profile image without a network
@@ -206,5 +215,7 @@ export async function pictureUser(cookie: string | undefined) {
   const id = await sessionId(cookie);
   if (!id) return null;
   const stored = await authStore().session(id);
-  return stored ? decrypt<SessionPayload>(stored.payload).user : null;
+  if (!stored) return null;
+  try { return decrypt<SessionPayload>(stored.payload).user; }
+  catch { await authStore().deleteSession(id); return null; }
 }

@@ -23,7 +23,7 @@ export class AuthStore {
 
   async createLogin(id: string, state: string, payload: string, expiresAt: number) {
     await this.db.query('DELETE FROM auth_logins WHERE "expiresAt" <= $1', [Date.now()]);
-    await this.db.query('INSERT INTO auth_logins VALUES ($1, $2, $3, $4)', [hash(id), hash(state), payload, expiresAt]);
+    await this.db.query('INSERT INTO auth_logins (id, state, payload, "expiresAt") VALUES ($1, $2, $3, $4)', [hash(id), hash(state), payload, expiresAt]);
   }
 
   async consumeLogin(id: string, state: string): Promise<string | undefined> {

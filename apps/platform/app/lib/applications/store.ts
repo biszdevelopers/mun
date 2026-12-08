@@ -4,6 +4,7 @@ import { APIError } from "@basis/schema/api";
 import { z } from "zod";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { readLimitedText } from "@biszmun/storage";
 import { getSettings } from "../settings";
 import type { PlatformSettings } from "../settings/schema";
 import { FormCatalogCache } from "./cache";
@@ -27,7 +28,7 @@ function formCache() {
         await response.body?.cancel();
         throw new Error(`Application catalog request failed (HTTP ${response.status})`);
       }
-      return await response.json();
+      return JSON.parse(await readLimitedText(response, 10 * 1024 * 1024));
     } catch (error) {
       throw Object.assign(new APIError("forms_unavailable", "Applications are temporarily unavailable. Please try again later.", 503), {
         cause: new Error(`Application catalog request to ${url.split("?", 1)[0]} failed (timeout: ${FORM_FETCH_TIMEOUT_MS}ms).`, { cause: error }),
@@ -58,11 +59,12 @@ export async function getApplication(id: string) {
 }
 
 export function availableApplications(forms: Application[], settings: PlatformSettings, now = Date.now()) {
-  for (const form of forms) {
+  const time = now / 1000;
+  const open = forms.filter((form) => form.open <= time && time < form.close);
+  for (const form of open) {
     if (!settings.application[String(form.category)]) throw new Error(`Unknown application category: ${form.category}`);
   }
-  return forms.filter((form) => form.open <= now / 1000 && now / 1000 < form.close)
-    .sort((a, b) => a.close - b.close || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
+  return open.sort((a, b) => a.close - b.close || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
 }
 
 export async function listAvailableApplications() {

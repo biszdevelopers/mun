@@ -105,7 +105,7 @@ export default function HeroScroll({
     let active = true;
     void loadSectionImages(sectionThreeImages).then((sources) => {
       if (active) setImageSources(sources);
-    });
+    }).catch(() => {});
     return () => {
       active = false;
     };
@@ -253,7 +253,7 @@ export default function HeroScroll({
         setShowTopNavigation(smallScreen.matches || offset === 0);
       };
 
-      ScrollTrigger.create({
+      const navigationTrigger = ScrollTrigger.create({
         trigger: sceneElement,
         start: "top bottom",
         end: "max",
@@ -350,6 +350,7 @@ export default function HeroScroll({
         else root.style.removeProperty("--page-edge-background");
         if (themeMeta && previousThemeColor !== undefined)
           themeMeta.content = previousThemeColor;
+        navigationTrigger.kill();
         media.revert();
       };
     },
