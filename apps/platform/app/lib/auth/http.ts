@@ -30,7 +30,14 @@ export function authError(error: unknown, request?: Request) {
 export function appRequestOrigin(request: NextRequest) {
   if (process.env.NODE_ENV === "development") {
     const url = new URL(request.url);
-    if (request.headers.get("host")) url.host = request.headers.get("host")!;
+    const host = request.headers.get("x-forwarded-host")?.split(",", 1)[0].trim()
+      || request.headers.get("host");
+    const protocol = request.headers.get("x-forwarded-proto")?.split(",", 1)[0].trim();
+    if (host) {
+      url.port = "";
+      url.host = host;
+    }
+    if (protocol === "https" || protocol === "http") url.protocol = `${protocol}:`;
     return url.origin;
   }
   return appOrigin();
