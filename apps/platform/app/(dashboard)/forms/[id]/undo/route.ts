@@ -9,9 +9,9 @@ export const runtime = "nodejs";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const origin = requireSameOrigin(request);
+    requireSameOrigin(request);
     const { id } = await params;
     await undoSubmission(id, request.cookies.get(guestCookie().name)?.value, request.cookies.get(cookieSettings().session)?.value);
-    return noStore(NextResponse.redirect(new URL(`/forms/${id}`, origin), 303));
+    return noStore(new NextResponse(null, { status: 303, headers: { Location: `/forms/${id}` } }));
   } catch (error) { return draftError(error, true, request); }
 }

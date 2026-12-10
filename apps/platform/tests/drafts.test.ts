@@ -49,7 +49,7 @@ after(async () => {
 test("Start returns 302, creates a hashed guest identity and an in-progress draft", async () => {
   const response = await postStart(request(undefined, "POST"), context());
   assert.equal(response.status, 302);
-  assert.equal(response.headers.get("location"), `${origin}/forms/${FORM_ONE_ID}/fill`);
+  assert.equal(response.headers.get("location"), `/forms/${FORM_ONE_ID}/fill`);
   assert.equal(response.headers.get("cache-control"), "no-store");
   const cookie = response.cookies.get(guestCookie().name)!;
   assert.equal(cookie.value.length, 43);
@@ -70,7 +70,7 @@ test("development Start keeps the accessed host and its draft can be saved", asy
       method: "POST", headers: { host: "127.0.0.1:3373", origin: devOrigin },
     }), context());
     assert.equal(response.status, 302);
-    assert.equal(response.headers.get("location"), `${devOrigin}/forms/${FORM_ONE_ID}/fill`);
+    assert.equal(response.headers.get("location"), `/forms/${FORM_ONE_ID}/fill`);
     const cookie = response.cookies.get(guestCookie().name)!;
     const saved = await patchDraft(new NextRequest(`${devOrigin}/api/forms/${FORM_ONE_ID}/draft`, {
       method: "PATCH",
@@ -88,10 +88,10 @@ test("GET Start is non-mutating and redirects to details or an existing fill pag
   const before = await count();
   const response = await getStart(request(), context());
   assert.equal(response.status, 302);
-  assert.equal(response.headers.get("location"), `${origin}/forms/${FORM_ONE_ID}`);
+  assert.equal(response.headers.get("location"), `/forms/${FORM_ONE_ID}`);
   assert.equal(await count(), before);
   const guest = await startDraft(FORM_ONE_ID, undefined);
-  assert.equal((await getStart(request(guest.token), context())).headers.get("location"), `${origin}/forms/${FORM_ONE_ID}/fill`);
+  assert.equal((await getStart(request(guest.token), context())).headers.get("location"), `/forms/${FORM_ONE_ID}/fill`);
 });
 
 test("concurrent resumes preserve one draft and its answers", async () => {

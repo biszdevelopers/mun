@@ -20,7 +20,6 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/applications", destination: "/forms/registration", statusCode: 301 },
       { source: "/api/applications/:path*", destination: "/api/forms/:path*", permanent: true },
     ];
   },

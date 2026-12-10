@@ -10,7 +10,7 @@ async function move(request: NextRequest, { params }: Context, status: 301 | 308
     await requireApplication(id);
     const destination = new URL(request.url);
     destination.pathname = `/forms/${id}${suffix.length ? `/${suffix.map(encodeURIComponent).join("/")}` : ""}`;
-    return NextResponse.redirect(destination, status);
+    return new NextResponse(null, { status, headers: { Location: destination.pathname + destination.search } });
   } catch (error) { return draftError(error, true, request); }
 }
 
