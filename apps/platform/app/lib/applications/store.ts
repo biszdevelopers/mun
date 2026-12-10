@@ -1,6 +1,6 @@
 import "server-only";
 
-import { APIError } from "@basis/schema/api";
+import { APIError } from "@basis/schema";
 import { z } from "zod";
 import { readFile } from "node:fs/promises";
 import path from "node:path";

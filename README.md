@@ -4,7 +4,7 @@
 
 ### Edit Nov 9, 2026: Images are safely removed and now this repo can be public
 
-Two independent Next.js apps in an npm workspace:
+Two independent Next.js apps in a Bun workspace:
 
 | Workspace | Purpose | Local address |
 | --- | --- | --- |
@@ -17,13 +17,13 @@ are shared; neither app imports components from the other.
 
 Install dependencies:
 
-Both apps use `@basis/schema` from the sibling `../basis-schema` checkout
-(relative to this repository's root).
-Keep that checkout available when installing and building; its `dist` output
-must be built with `bun run build` from that directory.
+Both apps use the registered Bun link for `@basis/schema`.
+Run `bun link` in the schema checkout once and build its `dist` output there
+with `bun run build`. No particular checkout path is required. Each app resolves
+the installed link to configure Turbopack's additional root automatically.
 
 ```bash
-npm install
+bun install
 ```
 
 Start both development servers with one command:
@@ -51,7 +51,7 @@ npm start
 
 Individual builds are available with `npm run build --workspace=apps/showcase`
 and `npm run build --workspace=apps/platform`. Each app keeps its own `.next`
-output. The existing Bun lockfile is also maintained for Bun users.
+output. Install dependencies with Bun; `bun.lock` is the dependency lockfile.
 
 Configuration belongs in the relevant app's `.env` or `.env.local`; copy its `.env.example`
 as a starting point. Showcase reads `YAML_SOURCE_EVENTS`, falling back to its own

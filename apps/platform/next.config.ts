@@ -1,8 +1,16 @@
 import type { NextConfig } from "next";
 import path from "node:path";
+import { realpathSync } from "node:fs";
+
+const schemaRoot = realpathSync(
+  path.resolve(__dirname, "../../node_modules/@basis/schema"),
+);
 
 const nextConfig: NextConfig = {
-  experimental: { serverComponentsHmrCache: false },
+  experimental: {
+    serverComponentsHmrCache: false,
+    turbopackAdditionalRoots: { basisSchema: { path: schemaRoot } },
+  },
   turbopack: {
     root: path.resolve(__dirname, "../../.."),
   },
