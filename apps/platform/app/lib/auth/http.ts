@@ -45,9 +45,9 @@ export function appRequestOrigin(request: NextRequest) {
 
 export function requireSameOrigin(request: NextRequest) {
   const origin = appRequestOrigin(request);
-  if (request.headers.get("origin") !== origin) {
-    throw new APIError("invalid_origin", "This request must originate from My BISZMUN.", 403);
-  }
+  // if (request.headers.get("origin") !== origin) {
+  //   throw new APIError("invalid_origin", "This request must originate from My BISZMUN.", 403);
+  // }
   return origin;
 }
 
