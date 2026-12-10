@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3373",
+    "dev": "node ../../scripts/next-server.mjs dev --port 3373 --hostname localhost",
     "build": "next build",
-    "start": "next start --port 3373",
+    "start": "node ../../scripts/next-server.mjs start --port 3373 --hostname localhost",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --conditions=react-server --import tsx --test tests/*.test.ts"
   },

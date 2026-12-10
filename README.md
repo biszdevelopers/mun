@@ -34,7 +34,9 @@ npm run dev
 
 Stopping this command stops both apps. To run one app instead, use
 `npm run dev:showcase` or `npm run dev:platform`. Both apps use fixed ports;
-free the required port before starting them.
+free the required port before starting them. Development and production scripts
+bind to `localhost` only. The launcher prints a warning if `--hostname` is
+overridden with a network address (including `0.0.0.0` or `::`).
 
 Bun users can use `bun run dev`, `bun run dev:showcase`, and
 `bun run dev:platform`. Root scripts enter the app directory before running its
