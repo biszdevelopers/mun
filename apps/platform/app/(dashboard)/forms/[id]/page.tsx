@@ -29,7 +29,7 @@ export default async function ApplicationDetails({ params }: { params: Promise<{
     : !open ? (Date.now() / 1000 < form.open ? "This application is not open yet." : "The application deadline has passed.") : null;
   return (
     <>
-      <Link href="/applications" className={formStyles.back}><ArrowLeft size={16} aria-hidden="true" />Back to applications</Link>
+      <Link href={`/forms/${form.type}`} className={formStyles.back}><ArrowLeft size={16} aria-hidden="true" />Back to {form.type === "registration" ? "registration" : "applications"}</Link>
       <section className={formStyles.preview} aria-labelledby="form-title">
         <h1 id="form-title" className={styles.title}>{form.title}</h1>
         <div className={formStyles.metadata}>
@@ -50,19 +50,19 @@ export default async function ApplicationDetails({ params }: { params: Promise<{
         {allowed && draft?.status === "submitted" ? (
           <div className={formStyles.submission}>
             <p className={formStyles.notice}>Your application has been submitted.{!form.resubmit && " Submission cannot be undone for this application."}</p>
-            <Link className={formStyles.button} href={`/applications/${id}/fill`}>View application</Link>
-            {open && form.resubmit && <form action={`/applications/${id}/undo`} method="post">
+            <Link className={formStyles.button} href={`/forms/${id}/fill`}>View application</Link>
+            {open && form.resubmit && <form action={`/forms/${id}/undo`} method="post">
               <AsyncButton type="submit" className={`${formStyles.button} ${formStyles.secondary}`}>Undo submission and edit</AsyncButton>
             </form>}
           </div>
         ) : (
           <div>
             <div className={formStyles.applicationActions}>
-              <form action={`/applications/${id}/start`} method="post">
+              <form action={`/forms/${id}/start`} method="post">
                 <AsyncButton type="submit" className={formStyles.button} disabled={Boolean(blockedReason)} aria-describedby={blockedReason ? "application-blocked-reason" : undefined}>{draft ? "Resume" : "Start"}<ArrowRight size={16} aria-hidden="true" /></AsyncButton>
               </form>
               {draft && !blockedReason && <SubmitApplication id={id} resubmit={form.resubmit} />}
-              {draft && allowed && !open && <Link className={`${formStyles.button} ${formStyles.secondary}`} href={`/applications/${id}/fill`}>View draft</Link>}
+              {draft && allowed && !open && <Link className={`${formStyles.button} ${formStyles.secondary}`} href={`/forms/${id}/fill`}>View draft</Link>}
             </div>
             {blockedReason && <p id="application-blocked-reason" className={formStyles.blockedReason}>{blockedReason}</p>}
           </div>

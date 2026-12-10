@@ -5,7 +5,7 @@ import { currentSession } from "../../lib/auth/current-session";
 import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import { AsyncButton } from "../../components/ui/AsyncButton";
 import styles from "../dashboard.module.css";
-import formStyles from "../applications/[id]/form.module.css";
+import formStyles from "../forms/[id]/form.module.css";
 import statusStyles from "./status.module.css";
 
 export const metadata: Metadata = { title: "Status | MyBISZMUN" };
@@ -22,7 +22,7 @@ export default async function Status() {
         <Info aria-hidden="true" />
         <AlertTitle>Login access is limited</AlertTitle>
         <AlertDescription>
-          Login is not yet open to all users. If you have an application to complete, please <Link href="/applications">fill it in and submit it</Link> regardless of whether you can log in yet.
+          Login is not yet open to all users. If you have an application to complete, please <Link href="/forms/registration">fill it in and submit it</Link> regardless of whether you can log in yet.
         </AlertDescription>
       </Alert>
       <section className={statusStyles.content} aria-label="Application results">

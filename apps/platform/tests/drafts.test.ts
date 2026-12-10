@@ -5,13 +5,13 @@ import { readFile } from "node:fs/promises";
 import { Pool } from "pg";
 import { database } from "@biszmun/storage";
 import { NextRequest } from "next/server";
-import { GET as getDraft, PATCH as patchDraft } from "../app/api/applications/[id]/draft/route";
-import { GET as getStart, POST as postStart } from "../app/(dashboard)/applications/[id]/start/route";
+import { GET as getDraft, PATCH as patchDraft } from "../app/api/forms/[id]/draft/route";
+import { GET as getStart, POST as postStart } from "../app/(dashboard)/forms/[id]/start/route";
 import { POST as logout } from "../app/api/auth/logout/route";
 import { startDraft, saveDraft, readDraft, findDraft, submitDraft, undoSubmission } from "../app/lib/drafts/store";
-import { POST as postSubmission } from "../app/api/applications/[id]/submit/route";
-import { POST as postUndo } from "../app/(dashboard)/applications/[id]/undo/route";
-import { POST as postPlaces } from "../app/api/applications/[id]/places/[fieldId]/route";
+import { POST as postSubmission } from "../app/api/forms/[id]/submit/route";
+import { POST as postUndo } from "../app/(dashboard)/forms/[id]/undo/route";
+import { POST as postPlaces } from "../app/api/forms/[id]/places/[fieldId]/route";
 import { guestCookie, guestHash, GUEST_SECONDS } from "../app/lib/drafts/guest";
 import { FORM_ONE_ID, CHAIR_FORM_ID } from "../app/lib/applications/demo";
 import { createDraftTestForms as createDemoForms } from "./draft-fixtures";
@@ -26,7 +26,7 @@ let version = 0;
 const context = (id = FORM_ONE_ID) => ({ params: Promise.resolve({ id }) });
 function refreshCatalog() { process.env.JSON_SOURCE_FORMS = `https://assets.bisz.dev/drafts-fixture.json?v=${++version}`; }
 function request(token?: string, method = "GET", body?: unknown, source = origin) {
-  return new NextRequest(`${origin}/api/applications/${FORM_ONE_ID}/draft`, {
+  return new NextRequest(`${origin}/api/forms/${FORM_ONE_ID}/draft`, {
     method, headers: { ...(token ? { cookie: `${guestCookie().name}=${token}` } : {}), ...(method !== "GET" ? { origin: source, "Content-Type": "application/json" } : {}) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
@@ -49,7 +49,7 @@ after(async () => {
 test("Start returns 302, creates a hashed guest identity and an in-progress draft", async () => {
   const response = await postStart(request(undefined, "POST"), context());
   assert.equal(response.status, 302);
-  assert.equal(response.headers.get("location"), `${origin}/applications/${FORM_ONE_ID}/fill`);
+  assert.equal(response.headers.get("location"), `${origin}/forms/${FORM_ONE_ID}/fill`);
   assert.equal(response.headers.get("cache-control"), "no-store");
   const cookie = response.cookies.get(guestCookie().name)!;
   assert.equal(cookie.value.length, 43);
@@ -66,13 +66,13 @@ test("development Start keeps the accessed host and its draft can be saved", asy
   try {
     Object.assign(process.env, { NODE_ENV: "development" });
     const devOrigin = "http://127.0.0.1:3373";
-    const response = await postStart(new NextRequest(`${devOrigin}/applications/${FORM_ONE_ID}/start`, {
+    const response = await postStart(new NextRequest(`${devOrigin}/forms/${FORM_ONE_ID}/start`, {
       method: "POST", headers: { host: "127.0.0.1:3373", origin: devOrigin },
     }), context());
     assert.equal(response.status, 302);
-    assert.equal(response.headers.get("location"), `${devOrigin}/applications/${FORM_ONE_ID}/fill`);
+    assert.equal(response.headers.get("location"), `${devOrigin}/forms/${FORM_ONE_ID}/fill`);
     const cookie = response.cookies.get(guestCookie().name)!;
-    const saved = await patchDraft(new NextRequest(`${devOrigin}/api/applications/${FORM_ONE_ID}/draft`, {
+    const saved = await patchDraft(new NextRequest(`${devOrigin}/api/forms/${FORM_ONE_ID}/draft`, {
       method: "PATCH",
       headers: { host: "127.0.0.1:3373", origin: devOrigin, cookie: `${cookie.name}=${cookie.value}`, "Content-Type": "application/json" },
       body: JSON.stringify({ answers: [{ fieldId: "full-name", type: "text", value: "Dev participant" }] }),
@@ -88,10 +88,10 @@ test("GET Start is non-mutating and redirects to details or an existing fill pag
   const before = await count();
   const response = await getStart(request(), context());
   assert.equal(response.status, 302);
-  assert.equal(response.headers.get("location"), `${origin}/applications/${FORM_ONE_ID}`);
+  assert.equal(response.headers.get("location"), `${origin}/forms/${FORM_ONE_ID}`);
   assert.equal(await count(), before);
   const guest = await startDraft(FORM_ONE_ID, undefined);
-  assert.equal((await getStart(request(guest.token), context())).headers.get("location"), `${origin}/applications/${FORM_ONE_ID}/fill`);
+  assert.equal((await getStart(request(guest.token), context())).headers.get("location"), `${origin}/forms/${FORM_ONE_ID}/fill`);
 });
 
 test("concurrent resumes preserve one draft and its answers", async () => {
@@ -222,7 +222,7 @@ test("submission endpoints require confirmation and same-origin requests", async
     { fieldId: "full-name", type: "text", value: "Casey" },
     { fieldId: "email", type: "text", value: "casey@example.test" },
   ] });
-  const submissionRequest = (confirmed: boolean, source = origin) => new NextRequest(`${origin}/api/applications/${FORM_ONE_ID}/submit`, {
+  const submissionRequest = (confirmed: boolean, source = origin) => new NextRequest(`${origin}/api/forms/${FORM_ONE_ID}/submit`, {
     method: "POST", headers: { origin: source, cookie: `${guestCookie().name}=${guest.token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ confirm: confirmed }),
   });

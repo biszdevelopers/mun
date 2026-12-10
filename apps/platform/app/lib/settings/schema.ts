@@ -2,7 +2,7 @@ import { z } from "zod";
 import { parse } from "yaml";
 
 export const settingsSchema = z.object({
-  application: z.record(z.string().regex(/^[1-9]\d*$/), z.object({
+  forms: z.record(z.enum(["registration", "application"]), z.object({
     label: z.string().trim().min(1),
     icon: z.enum(["form", "star"]),
   })),

@@ -18,8 +18,8 @@ import { AuthStore, authStore, hash } from "../app/lib/auth/store";
 import { FORM_ONE_ID } from "../app/lib/applications/demo";
 import { createDraftTestForms as createDemoForms } from "./draft-fixtures";
 import { startDraft, readDraft, saveDraft, findDraft, submitDraft, undoSubmission } from "../app/lib/drafts/store";
-import { POST as startApplication } from "../app/(dashboard)/applications/[id]/start/route";
-import { GET as readApplication, PATCH as saveApplication } from "../app/api/applications/[id]/draft/route";
+import { POST as startApplication } from "../app/(dashboard)/forms/[id]/start/route";
+import { GET as readApplication, PATCH as saveApplication } from "../app/api/forms/[id]/draft/route";
 import { guestCookie, guestHash } from "../app/lib/drafts/guest";
 import { clientId, clientSecret, mockProvider, profilePng, resource, scopes, type Variant } from "./mock-provider";
 
@@ -84,7 +84,7 @@ test("member forms require a valid Basis session to start, read and save", async
   globalThis.fetch = async (input, init) => String(input) === url ? Response.json(catalog) : fetch(input, init);
   const context = { params: Promise.resolve({ id: FORM_ONE_ID }) };
   function draftRequest(method: string, guest?: string, session?: string) {
-    return new NextRequest(`${origin}/api/applications/${FORM_ONE_ID}/draft`, {
+    return new NextRequest(`${origin}/api/forms/${FORM_ONE_ID}/draft`, {
       method,
       headers: {
         origin, "Content-Type": "application/json",
@@ -138,7 +138,7 @@ test("drafts prefer the account, claim guest fallbacks, and survive missing brow
       assert.equal((await readDraft(formId, token, cookie)).draft.id, guest.draft.id);
       await saveDraft(formId, token, answer("Account answer"), cookie);
     }
-    const apiRequest = (method: string) => new NextRequest(`${origin}/api/applications/${formId}/draft`, {
+    const apiRequest = (method: string) => new NextRequest(`${origin}/api/forms/${formId}/draft`, {
       method, headers: { origin, cookie: `${cookieSettings().session}=${cookie}`, "Content-Type": "application/json" },
       ...(method === "PATCH" ? { body: JSON.stringify(answer("API answer")) } : {}),
     });

@@ -39,12 +39,6 @@
   text-wrap: balance;
 }
 
-.description {
-  margin: 0 auto;
-  max-width: 65ch;
-  text-wrap: pretty;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;

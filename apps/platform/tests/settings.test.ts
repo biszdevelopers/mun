@@ -12,7 +12,7 @@ const schema = `mun_settings_test_${randomBytes(8).toString("hex")}`;
 const admin = new Pool({ connectionString: url });
 const originalFetch = globalThis.fetch;
 const remoteUrl = "https://assets.bisz.dev/settings.yml";
-const source = 'application:\n  "1": {label: Remote academic, icon: form}\n  "2": {label: Remote other, icon: star}';
+const source = 'forms:\n  registration: {label: Remote academic, icon: form}\n  application: {label: Remote other, icon: star}';
 
 before(async () => {
   await admin.query(`CREATE SCHEMA ${schema}`);
@@ -32,14 +32,14 @@ test("local settings expose both categories and ignore remote source configurati
   process.env.YAML_SOURCE_SETTINGS = "not-a-url";
   process.env.FORMS_SYNC = "remote";
   const settings = await getSettings();
-  assert.equal(settings.application["1"].label, "Academic application");
-  assert.equal(settings.application["1"].icon, "form");
-  assert.equal(settings.application["2"].icon, "star");
+  assert.equal(settings.forms.registration.label, "Registration");
+  assert.equal(settings.forms.registration.icon, "form");
+  assert.equal(settings.forms.application.icon, "star");
 });
 
 test("settings reject unsupported icons and malformed categories", () => {
-  assert.throws(() => parseSettings('application: {"1": {label: Invalid, icon: executable}}'));
-  assert.throws(() => parseSettings('application: {"bad": {label: Invalid, icon: form}}'));
+  assert.throws(() => parseSettings('forms: {registration: {label: Invalid, icon: executable}}'));
+  assert.throws(() => parseSettings('forms: {"bad": {label: Invalid, icon: form}}'));
 });
 
 test("remote settings reuse five-minute stored data and send conditional refresh headers", async () => {
@@ -53,11 +53,11 @@ test("remote settings reuse five-minute stored data and send conditional refresh
     assert.equal(new Headers(init?.headers).get("if-modified-since"), "Mon, 30 Nov 2026 00:00:00 GMT");
     return new Response(null, { status: 304 });
   };
-  assert.equal((await getSettings()).application["1"].label, "Remote academic");
+  assert.equal((await getSettings()).forms.registration.label, "Remote academic");
   await getSettings();
   assert.equal(requests, 1);
   await database().query("UPDATE remote_documents SET checked_at=now()-interval '6 minutes'");
-  assert.equal((await getSettings()).application["1"].label, "Remote academic");
+  assert.equal((await getSettings()).forms.registration.label, "Remote academic");
   assert.equal(requests, 2);
 });
 
@@ -67,11 +67,11 @@ test("bad remote data preserves last-good settings and falls back locally when n
   const warn = console.error;
   console.error = () => {};
   try {
-    assert.equal((await getSettings()).application["1"].label, "Remote academic");
+    assert.equal((await getSettings()).forms.registration.label, "Remote academic");
     await database().query("DELETE FROM remote_documents");
-    assert.equal((await getSettings()).application["1"].label, "Academic application");
+    assert.equal((await getSettings()).forms.registration.label, "Registration");
     globalThis.fetch = async () => { throw new Error("offline"); };
-    assert.equal((await getSettings()).application["1"].label, "Academic application");
+    assert.equal((await getSettings()).forms.registration.label, "Registration");
   } finally { console.error = warn; }
 });
 

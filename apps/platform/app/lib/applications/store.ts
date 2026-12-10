@@ -57,15 +57,15 @@ export async function getApplication(id: string) {
   return formCache().get(z.uuid().parse(id));
 }
 
-export function availableApplications(forms: Application[], settings: PlatformSettings, now = Date.now()) {
+export function availableApplications(forms: Application[], settings: PlatformSettings, now = Date.now(), type?: Application["type"]) {
   for (const form of forms) {
-    if (!settings.application[String(form.category)]) throw new Error(`Unknown application category: ${form.category}`);
+    if (!settings.forms[form.type]) throw new Error(`Unknown form type: ${form.type}`);
   }
-  return forms.filter((form) => form.open <= now / 1000 && now / 1000 < form.close)
+  return forms.filter((form) => (!type || form.type === type) && form.open <= now / 1000 && now / 1000 < form.close)
     .sort((a, b) => a.close - b.close || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
 }
 
-export async function listAvailableApplications() {
+export async function listAvailableApplications(type?: Application["type"]) {
   const [forms, settings] = await Promise.all([formCache().list(), getSettings()]);
-  return availableApplications(forms, settings).map((form) => ({ ...form, categoryInfo: settings.application[String(form.category)] }));
+  return availableApplications(forms, settings, Date.now(), type).map((form) => ({ ...form, typeInfo: settings.forms[form.type] }));
 }

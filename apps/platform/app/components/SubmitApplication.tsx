@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { usePageLoading } from "./PageLoadingProvider";
 import { AsyncButton } from "./ui/AsyncButton";
 import type { DraftInfo } from "../lib/drafts/schema";
-import formStyles from "../(dashboard)/applications/[id]/form.module.css";
+import formStyles from "../(dashboard)/forms/[id]/form.module.css";
 import styles from "./SubmitApplication.module.css";
 
 type Props = { id: string; resubmit: boolean; beforeOpen?: () => boolean; beforeSubmit?: () => Promise<boolean>; onSubmitted?: (draft: DraftInfo) => void };
@@ -32,7 +32,7 @@ export default function SubmitApplication({ id, resubmit, beforeOpen, beforeSubm
     startTransition(async () => {
       try {
         if (beforeSubmit && !await beforeSubmit()) { dialog.current?.close(); return; }
-        const response = await fetch(`/api/applications/${id}/submit`, {
+        const response = await fetch(`/api/forms/${id}/submit`, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ confirm: true }),
         });

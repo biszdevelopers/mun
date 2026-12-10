@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, ClipboardList, ClipboardCheck } from "lucide-react";
+import { LayoutDashboard, ClipboardList, ClipboardCheck, Star } from "lucide-react";
 import styles from "./DashboardNavigation.module.css";
 
 const sections = [
   { href: "/overview", label: "Overview", icon: LayoutDashboard },
-  { href: "/applications", label: "Applications", icon: ClipboardList },
+  { href: "/forms/registration", label: "Registration", icon: ClipboardList },
+  { href: "/forms/application", label: "Application", icon: Star },
   { href: "/status", label: "Status", icon: ClipboardCheck },
 ];
 

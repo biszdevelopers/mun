@@ -11,8 +11,6 @@ const committees = [
     level: "Beginner",
     title: "GA",
     name: "General Assembly",
-    description:
-      "Bring nations together to debate global challenges and build shared solutions.",
     icon: Globe2,
   },
   {
@@ -20,8 +18,6 @@ const committees = [
     level: "Beginner",
     title: "HRC",
     name: "Human Rights Council",
-    description:
-      "Explore how international cooperation can protect human rights and dignity for all.",
     icon: Scale,
   },
   {
@@ -29,8 +25,6 @@ const committees = [
     level: "Intermediate",
     title: "ECOSOC",
     name: "Economic and Social Council",
-    description:
-      "Shape ideas for sustainable development, economic cooperation, and social progress.",
     icon: Sprout,
   },
   {
@@ -38,8 +32,6 @@ const committees = [
     level: "Intermediate",
     title: "DISEC",
     name: "Disarmament and International Security Committee",
-    description:
-      "Address disarmament and international security through dialogue and collective action.",
     icon: ShieldOff,
   },
   {
@@ -47,14 +39,12 @@ const committees = [
     level: "Advanced",
     title: "Security Council",
     name: "United Nations Security Council",
-    description:
-      "Confront threats to international peace and work toward lasting conflict resolution.",
     icon: ShieldCheck,
   },
 ];
 
 export default function CommitteeSections() {
-  return committees.map(({ id, name, description, level, icon: Icon }) => (
+  return committees.map(({ id, name, level, icon: Icon }) => (
     <section
       key={id}
       id={id}
@@ -67,7 +57,6 @@ export default function CommitteeSections() {
         <h2 id={`${id}-title`} className={styles.title}>
           {name}
         </h2>
-        <p className={styles.description}>{description}</p>
         <Alert role="group" aria-label={`${name} leadership`} className={styles.leadership}>
           <div className={styles.level}>
             <span>{level} Committee</span>

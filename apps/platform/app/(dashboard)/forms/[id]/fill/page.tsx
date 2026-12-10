@@ -21,11 +21,11 @@ export default async function FillApplication({ params }: { params: Promise<{ id
   });
   const cookieStore = await cookies();
   const session = await getSession(cookieStore.get(cookieSettings().session)?.value);
-  if (form.eligibility === "member" && !session) redirect(`/applications/${id}`);
-  if (!await findDraft(id, cookieStore.get(guestCookie().name)?.value, cookieStore.get(cookieSettings().session)?.value)) redirect(`/applications/${id}`);
+  if (form.eligibility === "member" && !session) redirect(`/forms/${id}`);
+  if (!await findDraft(id, cookieStore.get(guestCookie().name)?.value, cookieStore.get(cookieSettings().session)?.value)) redirect(`/forms/${id}`);
   return (
     <>
-      <Link href={`/applications/${id}`} className={formStyles.back}><ArrowLeft size={16} aria-hidden="true" />Back to application</Link>
+      <Link href={`/forms/${id}`} className={formStyles.back}><ArrowLeft size={16} aria-hidden="true" />Back to application</Link>
       <header className={styles.pageHeader}>
         <h1 className={styles.title}>{form.title}</h1>
       </header>

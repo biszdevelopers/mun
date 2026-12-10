@@ -18,6 +18,12 @@ const nextConfig: NextConfig = {
   logging: {
     incomingRequests: { ignore: [/\/api\/auth\/callback/] },
   },
+  async redirects() {
+    return [
+      { source: "/applications", destination: "/forms/registration", statusCode: 301 },
+      { source: "/api/applications/:path*", destination: "/api/forms/:path*", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

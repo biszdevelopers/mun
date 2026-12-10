@@ -25,11 +25,13 @@ export const questionSchema = z.object({
   .refine(question => !question.component || question.type === "text", { message: "Input components require a text question." })
   .refine(question => !["radio", "multiselect"].includes(question.type) || Boolean(question.options), { message: "Choice questions require options." });
 
+export const formTypeSchema = z.enum(["registration", "application"]);
+
 export const formDefinitionSchema = z.object({
   title: z.string().trim().min(1),
   brief: z.string().trim().min(1),
   description: z.string(),
-  category: z.number().int().positive(),
+  type: formTypeSchema,
   eligibility: z.literal("member").nullable().default(null),
   resubmit: z.boolean().default(false),
   review: z.enum(["standard", "rolling"]).default("standard"),

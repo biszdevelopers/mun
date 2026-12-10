@@ -13,7 +13,7 @@ import { ChoiceInput } from "./ui/ChoiceInput";
 import { Textarea } from "./ui/textarea";
 import { AsyncButton } from "./ui/AsyncButton";
 import styles from "./DraftForm.module.css";
-import formStyles from "../(dashboard)/applications/[id]/form.module.css";
+import formStyles from "../(dashboard)/forms/[id]/form.module.css";
 
 const savedTime = new Intl.DateTimeFormat("en-US", {
   hour: "2-digit", minute: "2-digit", second: "2-digit",
@@ -21,7 +21,7 @@ const savedTime = new Intl.DateTimeFormat("en-US", {
 const answerKey = (fieldId: string, type: string) => `${type}:${fieldId}`;
 
 export default function DraftForm({ application }: { application: Application }) {
-  const endpoint = `/api/applications/${application.id}/draft`;
+  const endpoint = `/api/forms/${application.id}/draft`;
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<DraftData | null>(null);
   const [values, setValues] = useState<Record<string, string | string[]>>({});
@@ -208,7 +208,7 @@ export default function DraftForm({ application }: { application: Application })
                 ) : (
                   <div>
                     {question.component === "MappedInput" ? (
-                      <MappedInput {...commonProps} endpoint={`/api/applications/${application.id}/places/${encodeURIComponent(question.id)}`} onValueChange={updateValue} />
+                      <MappedInput {...commonProps} endpoint={`/api/forms/${application.id}/places/${encodeURIComponent(question.id)}`} onValueChange={updateValue} />
                     ) : question.component === "Textarea" ? (
                       <Textarea {...commonProps} onChange={event => updateValue(event.currentTarget.value)} />
                     ) : (

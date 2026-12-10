@@ -12,7 +12,7 @@ import { availableApplications, getApplication } from "../app/lib/applications/s
 import { formatDeadline, formatTimeDelta } from "../app/lib/applications/dates";
 import { parseSettings } from "../app/lib/settings/schema";
 
-const settings = parseSettings('application:\n  "1": {label: Academic application, icon: form}\n  "2": {label: Other application, icon: star}');
+const settings = parseSettings('forms:\n  registration: {label: Registration, icon: form}\n  application: {label: Application, icon: star}');
 const applications = () => Object.entries(createDemoForms()).map(([id, form]) => ({ ...form, id }));
 
 test("form eligibility defaults to everyone and only accepts member or null", () => {
@@ -166,7 +166,17 @@ test("availability uses Unix seconds, includes opening time and excludes closing
   assert.equal(availableApplications([form], settings, form.close * 1000 - 1).length, 1);
   assert.equal(availableApplications([form], settings, form.close * 1000).length, 0);
   assert.deepEqual(availableApplications(forms.reverse(), settings, Date.parse("2026-11-30T00:00:00+08:00")).map(f => f.id), [FORM_ONE_ID, CHAIR_FORM_ID]);
-  assert.throws(() => availableApplications([{ ...form, category: 99 }], settings), /Unknown application category/);
+  assert.throws(() => availableApplications([{ ...form, type: "unknown" as never }], settings), /Unknown form type/);
+});
+
+test("form tabs separate registration and application without changing deadline ordering", () => {
+  const forms = applications();
+  const now = Date.parse("2026-11-30T00:00:00+08:00");
+  assert.deepEqual(availableApplications(forms, settings, now, "registration").map(form => form.id), [FORM_ONE_ID]);
+  assert.deepEqual(availableApplications(forms, settings, now, "application").map(form => form.id), [CHAIR_FORM_ID]);
+  for (const type of [1, 2, "unknown"]) {
+    assert.equal(formCatalogSchema.safeParse({ [FORM_ONE_ID]: { ...forms[0], type } }).success, false);
+  }
 });
 
 test("local demos work without a form asset URL and do not depend on settings sync mode", async () => {

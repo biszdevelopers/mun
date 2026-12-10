@@ -61,8 +61,10 @@ as a starting point. Showcase reads `YAML_SOURCE_EVENTS`, falling back to its ow
 The platform signs in directly through Basis Auth from the guest menu. There is no standalone login page. Its backend requires Node.js 24 or newer.
 
 The root URL redirects to `/overview`. Signed-in users get a dashboard with
-Overview (`/overview`) and Applications (`/applications`). Overview shows a
-development notice; Applications lists open forms in order of their deadlines.
+Overview (`/overview`), Registration (`/forms/registration`), and Application
+(`/forms/application`). Overview shows a development notice; each form tab lists
+its open forms in deadline order. `/applications` redirects permanently (301) to
+`/forms/registration`.
 Both pages remain visible to guests; sign-in is available in the header. The
 header provides notifications, the Basis profile picture, and a sign-out
 dropdown. On small screens, sidebar links become a horizontal navigation row.
@@ -142,7 +144,7 @@ Record<UUID, {
   title: string;
   brief: string;
   description: string; // Markdown rendered on the detail page
-  category: number;    // Category ID from SETTINGS.yml
+  type: "registration" | "application"; // Former category 1 / 2, respectively
   eligibility: null | "member"; // Omitted/null: everyone; member: Basis login required
   resubmit: boolean;   // Defaults to false; true allows undo and re-edit while open
   review: "standard" | "rolling"; // Defaults to standard; rolling shows a review alert
@@ -171,7 +173,7 @@ five Google Places primary types). Form 1's School Name uses `school`,
 popup with 300ms debouncing, keyboard selection, and Google Maps attribution.
 Selections are saved as text through the existing draft flow; manual entry also works.
 Set the server-only `GOOGLE_PLACES_API_KEY` in `apps/platform/.env` to a key with
-Places API (New) enabled. The same-origin `/api/applications/<uuid>/places/<fieldId>`
+Places API (New) enabled. The same-origin `/api/forms/<uuid>/places/<fieldId>`
 POST endpoint accepts `{ "query": "..." }`, requires an editable owned draft,
 and derives filters from the form JSON. Search results are not cached or stored.
 
@@ -200,10 +202,11 @@ Settings and forms have independent source switches in `apps/platform/.env`:
 Both remote URLs must use HTTPS on `assets.bisz.dev`. Settings follow the
 showcase EVENTS behavior: validated data in PostgreSQL, five-minute checks,
 conditional requests, last-known-good data, and local fallback. `SETTINGS.yml`'s
-`application` section maps numeric category IDs to labels and `form`/`star` icons.
+`forms` section maps `registration` and `application` to labels and `form`/`star` icons.
+Remote form catalogs and settings must use these string keys as well.
 
-The local demos are **Form 1** (academic, deadline December 15, 2026) and **Chair
-Application** (other, deadline December 31, 2026), using the original opening instant.
+The local demos are **Form 1** (registration, deadline December 15, 2026) and **Chair
+Application** (application, deadline December 31, 2026), using the original opening instant.
 Application dates are authored in UTC; deadlines are displayed in English using
 the browser's timezone. Existing instants are
 preserved: the demo opening is October 31, 2026 at 16:00 UTC, and deadlines are
@@ -214,11 +217,15 @@ The local catalog is the root `forms.snapshot.json`; edit it directly and reload
 the page in development. UUID constants remain in `app/lib/applications/demo.ts`. Cards open a detail page
 with a safely rendered Markdown description, deadline, and draft status.
 
+Browser detail and fill URLs use `/forms/<uuid>` and `/forms/<uuid>/fill` for both
+types. Old `/applications/<uuid>` links (including fill links) redirect with 301;
+legacy POST actions and API requests use 308 to preserve the request body.
+
 ### Guest drafts
 
-- `/applications/<uuid>` shows details and Start/Resume, or View draft when closed.
-- `POST /applications/<uuid>/start` creates or reuses an In progress draft and
-  returns **302** to `/applications/<uuid>/fill`. GET does not create a new draft.
+- `/forms/<uuid>` shows details and Start/Resume, or View draft when closed.
+- `POST /forms/<uuid>/start` creates or reuses an In progress draft and
+  returns **302** to `/forms/<uuid>/fill`. GET does not create a new draft.
 - The fill page shows saved times in the browser timezone without a timezone
   suffix. Failed saves replace that status with a red "Unable to save…" message.
   Async action buttons disable and show a spinner while pending; labels stay
@@ -231,16 +238,16 @@ with a safely rendered Markdown description, deadline, and draft status.
   modal as the application overview. Zod validates fields in the browser, with
   red field highlights and sans-serif error messages. Pending changes must save
   successfully before the submission API is called. The backend validates again.
-  `POST /api/applications/<uuid>/submit` accepts JSON `{ "confirm": true }`, validates the current
+  `POST /api/forms/<uuid>/submit` accepts JSON `{ "confirm": true }`, validates the current
   required fields, and marks the application submitted with a UTC timestamp.
   It returns the canonical JSON response with `draft`, without a redirect. The
   modal shows errors in place and refreshes page state on success through the
   shared loading controller. Submitted answers are read-only; repeated submissions preserve the timestamp.
-- `POST /applications/<uuid>/undo` reopens a submission only when `resubmit: true`
+- `POST /forms/<uuid>/undo` reopens a submission only when `resubmit: true`
   and the form is still open. Both actions require the app Origin and use the
   same user-first/browser-fallback ownership checks as draft saving.
-- `GET /api/applications/<uuid>/draft` returns the draft, answers, and read-only state.
-- `PATCH /api/applications/<uuid>/draft` accepts `{ answers: [{ fieldId, type, value }] }`
+- `GET /api/forms/<uuid>/draft` returns the draft, answers, and read-only state.
+- `PATCH /api/forms/<uuid>/draft` accepts `{ answers: [{ fieldId, type, value }] }`
   and returns `savedAt`. Values are text, finite numbers, or null for clearing;
   required fields may remain incomplete in drafts. Writes require the app Origin.
 
