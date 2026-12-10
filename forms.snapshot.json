@@ -61,9 +61,9 @@
     "description": "Apply to serve as a committee chair at BISZMUN.",
     "type": "application",
     "eligibility": null,
-    "resubmit": false,
+    "resubmit": true,
     "review": "rolling",
-    "alert": "",
+    "alert": "Resubmissions are enabled for chair applications (since people can open a fresh browser session and redo it anyways)",
     "open": 1793462400,
     "close": 1798732740,
     "questions": [
