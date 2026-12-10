@@ -34,14 +34,39 @@
 }
 
 .committee h3 {
-  margin: 0 0 12px;
+  margin: 0 0 0.25rem;
 }
 
-.committee .committeeDescription {
-  font-size: 14px;
-  line-height: 1.7;
+.level {
+  margin-bottom: 1rem;
+  font-family: inherit;
+  font-size: var(--text-caption);
   color: var(--page-muted);
-  margin-bottom: 16px;
+}
+
+.leadership {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  margin: 0 0 1.5rem;
+  font-size: var(--text-caption);
+}
+
+.leadership dt {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--font-noto-serif, Georgia), serif;
+}
+
+.leadership dt svg {
+  flex-shrink: 0;
+}
+
+.leadership dd {
+  margin: 0.25rem 0 0;
+  font-family: inherit;
+  color: var(--page-muted);
 }
 
 .committee ol {

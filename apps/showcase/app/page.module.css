@@ -1,7 +1,7 @@
 .scrollScene {
   position: relative;
-  /* One viewport each for the stage and the slide, then half for the hold. */
-  min-height: 250dvh;
+  /* One viewport each for the stage and the slide, with no extra hold. */
+  min-height: 200dvh;
 }
 
 .themeAnchor {
@@ -63,6 +63,19 @@
   color: var(--color-primary-100);
 }
 
+.applicationsAlert.applicationsAlert {
+  max-width: 36rem;
+  margin-top: 1.5rem;
+  border-color: white;
+  background: transparent;
+  color: white;
+  text-align: left;
+}
+
+.applicationsAlert [data-slot="alert-description"] {
+  color: white;
+}
+
 .scrollCue {
   position: absolute;
   bottom: max(1.5rem, env(safe-area-inset-bottom));
@@ -92,7 +105,7 @@
     visibility 300ms;
 }
 
-.loading.imagesReady:has(~ main .heading) {
+.loading:has(~ main .heading) {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;

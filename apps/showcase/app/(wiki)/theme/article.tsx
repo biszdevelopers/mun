@@ -1,3 +1,4 @@
+import { UserRound } from "lucide-react";
 import WikiArticle, { type ArticleMetadata } from "../WikiArticle";
 import styles from "./theme.module.css";
 
@@ -7,6 +8,19 @@ export const articleMetadata = {
     title: "Conference",
   },
 } satisfies ArticleMetadata;
+
+function CommitteeLeadership() {
+  return (
+    <dl className={styles.leadership}>
+      {["President", "Deputy President"].map((role) => (
+        <div key={role}>
+          <dt><UserRound size={16} aria-hidden="true" />{role}</dt>
+          <dd>To be decided</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 export default function Article() {
   return (
@@ -32,6 +46,28 @@ export default function Article() {
         is assigned, shared, and ultimately fulfilled.
       </p>
 
+      <h2 id="levels">Levels</h2>
+      <h3>Beginner</h3>
+      <p>
+        GA and HRC are suited to delegates who are new to Model United Nations
+        or still building confidence. These committees offer a starting point
+        for practising research, public speaking, negotiation, and resolution
+        writing.
+      </p>
+      <h3>Intermediate</h3>
+      <p>
+        ECOSOC and DISEC are suited to delegates familiar with MUN procedures
+        and debate. Delegates should be ready to research more complex issues,
+        develop detailed proposals, and work with others to reach agreement.
+      </p>
+      <h3>Advanced</h3>
+      <p>
+        The Security Council is suited to experienced delegates who are
+        comfortable with MUN procedures and sustained debate. Delegates should
+        be prepared to examine complex security issues, defend their country’s
+        position, and negotiate practical responses to competing priorities.
+      </p>
+
       <h2>Committee Topics</h2>
       <p>
         Each committee has their own corresponding topics and problems to
@@ -40,11 +76,9 @@ export default function Article() {
       <p>This year BISZMUN only offers the following five committees:</p>
       <div className={styles.committees}>
         <section id="ga" className={styles.committee}>
-          <h3>GA</h3>
-          <p>
-            The <strong>General Assembly</strong> brings all UN member states
-            together to debate global challenges and develop shared solutions.
-          </p>
+          <h3>GA (General Assembly)</h3>
+          <div className={styles.level}>Beginner</div>
+          <CommitteeLeadership />
           <ol>
             <li>
               Addressing the existential threats posed by sea-level rise to
@@ -57,12 +91,9 @@ export default function Article() {
           </ol>
         </section>
         <section id="hrc" className={styles.committee}>
-          <h3>HRC</h3>
-          <p>
-            The <strong>Human Rights Council</strong> promotes and protects
-            human rights worldwide, addressing violations and advancing dignity
-            for all.
-          </p>
+          <h3>HRC (Human Rights Council)</h3>
+          <div className={styles.level}>Beginner</div>
+          <CommitteeLeadership />
           <ol>
             <li>
               Protecting Victims of Forced Criminality in Southeast Asian
@@ -75,12 +106,9 @@ export default function Article() {
           </ol>
         </section>
         <section id="ecosoc" className={styles.committee}>
-          <h3>ECOSOC</h3>
-          <p>
-            The <strong>Economic and Social Council</strong> coordinates
-            international cooperation on economic, social, and sustainable
-            development challenges.
-          </p>
+          <h3>ECOSOC (Economic and Social Council)</h3>
+          <div className={styles.level}>Intermediate</div>
+          <CommitteeLeadership />
           <ol>
             <li>
               Financing Equitable Access to Artificial Intelligence Computing
@@ -93,13 +121,9 @@ export default function Article() {
           </ol>
         </section>
         <section id="disec" className={styles.committee}>
-          <h3>DISEC</h3>
-          <p>
-            The{" "}
-            <strong>Disarmament and International Security Committee</strong>{" "}
-            examines disarmament and threats to international security, working
-            to reduce risks and strengthen peace.
-          </p>
+          <h3>DISEC (Disarmament and International Security Committee)</h3>
+          <div className={styles.level}>Intermediate</div>
+          <CommitteeLeadership />
           <ol>
             <li>
               Establishing Standards for Meaningful Human Control over Lethal
@@ -112,12 +136,9 @@ export default function Article() {
           </ol>
         </section>
         <section id="security-council" className={styles.committee}>
-          <h3>Security Council</h3>
-          <p>
-            The <strong>United Nations Security Council</strong> holds primary
-            responsibility for maintaining international peace and security and
-            responding to conflicts.
-          </p>
+          <h3>UNSC (United Nations Security Council)</h3>
+          <div className={styles.level}>Advanced</div>
+          <CommitteeLeadership />
           <ol>
             <li>
               Preventing a Security Vacuum in Southern Lebanon Following the

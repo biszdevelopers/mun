@@ -1,51 +1,6 @@
-"use client";
-
-import { useEffect, useState } from "react";
-
-import { amethyst, preloadGem } from "../lib/gem-renderer";
 import styles from "../page.module.css";
-import { emojiImageSources } from "./CommitteeSections";
 import LoadingOverlay from "./LoadingOverlay";
 
-function decodeImages(sources: string[]) {
-  return Promise.allSettled(
-    sources.map((source) => {
-      const image = new Image();
-      image.src = source;
-      return image.decode();
-    }),
-  );
-}
-
 export default function HomeLoadingOverlay() {
-  const [assetsReady, setAssetsReady] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-
-    const bill = new Image();
-    bill.src = "/images/hundred-dollar-bill-2025.webp";
-    const gem = document.querySelector<HTMLCanvasElement>(
-      '[data-home-gem="amethyst"]',
-    );
-    // Include shader compilation and the actual gem's first frame in the loader.
-    void Promise.allSettled([
-      bill.decode(),
-      gem ? preloadGem(gem, amethyst) : Promise.resolve(),
-      decodeImages(emojiImageSources),
-    ]).then(() => {
-      if (active) setAssetsReady(true);
-    });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  return (
-    <LoadingOverlay
-      isLoading={!assetsReady}
-      className={`${styles.loading}${assetsReady ? ` ${styles.imagesReady}` : ""}`}
-    />
-  );
+  return <LoadingOverlay className={styles.loading} />;
 }

@@ -3,6 +3,7 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Info } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -11,6 +12,7 @@ import HomeNavigation from "./HomeNavigation";
 import BottomBar from "./BottomBar";
 import RegistrationSection from "./RegistrationSection";
 import CommitteeSections from "./CommitteeSections";
+import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -307,6 +309,18 @@ export default function HeroScroll({
               <p className={styles.ctaThemeDescription}>
                 Explore each committee and discover the topics they offer.
               </p>
+              <Alert className={styles.applicationsAlert}>
+                <Info aria-hidden="true" />
+                <AlertDescription>
+                  <div>
+                    All applications and their corresponding details can be found{" "}
+                  <a href="https://bisz.me/Chairs2027" className="text-un-300" target="_blank" rel="noopener noreferrer" >
+                    here
+                  </a>
+                  . Please make sure that all applications are submitted before the deadline.
+                  </div>
+                </AlertDescription>
+              </Alert>
             </div>
           </section>
         </div>
