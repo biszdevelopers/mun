@@ -207,12 +207,11 @@ conditional requests, last-known-good data, and local fallback. `SETTINGS.yml`'s
 `forms` section maps `registration` and `application` to labels and `form`/`star` icons.
 Remote form catalogs and settings must use these string keys as well.
 
-The local demos are **Form 1** (registration, deadline December 15, 2026) and **Chair
-Application** (application, deadline December 31, 2026), using the original opening instant.
+The local demos are **Form 1** (registration, deadline December 27, 2026) and **Chair
+Application** (application, deadline December 27, 2026), using the original opening instant.
 Application dates are authored in UTC; deadlines are displayed in English using
-the browser's timezone. Existing instants are
-preserved: the demo opening is October 31, 2026 at 16:00 UTC, and deadlines are
-December 15 and December 31 at 15:59 UTC.
+the browser's timezone. The demo opening is October 31, 2026 at 16:00 UTC, and both deadlines are
+December 27 at 15:59 UTC.
 Only currently open forms appear in the list, with the soonest deadline first.
 Form 1 demonstrates `resubmit: true`; Chair Application uses `resubmit: false`.
 The local catalog is the root `forms.snapshot.json`; edit it directly and reload

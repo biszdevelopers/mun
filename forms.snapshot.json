@@ -8,7 +8,7 @@
     "resubmit": true,
     "review": "standard",
     "open": 1793462400,
-    "close": 1797350340,
+    "close": 1798387140,
     "questions": [
       {
         "id": "school-name",
@@ -65,7 +65,7 @@
     "review": "rolling",
     "alert": "Resubmissions are enabled for chair applications (since people can open a fresh browser session and redo it anyways)",
     "open": 1793462400,
-    "close": 1798732740,
+    "close": 1798387140,
     "questions": [
       {
         "id": "full-name",

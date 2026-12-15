@@ -31,8 +31,8 @@ const months = [
     title: "December 2026",
     entries: [
       {
-        date: "2026-12-18",
-        label: "Dec 18",
+        date: "2026-12-27",
+        label: "Dec 27",
         title: "Chair application deadline",
       },
       {

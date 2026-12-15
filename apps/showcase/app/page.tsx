@@ -98,8 +98,8 @@ async function HomeContent() {
         <h1 className={styles.title}>
           BISZ<span className={styles.mun}>MUN</span>
         </h1>
-        <time className={`text-serif ${styles.date}`} dateTime="2026-02-27">
-          February 27th, 2026
+        <time className={`text-serif ${styles.date}`} dateTime="2026-02-19">
+          February 19th, 2026
         </time>
       </div>
     </>

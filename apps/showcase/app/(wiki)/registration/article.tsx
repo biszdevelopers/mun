@@ -46,7 +46,7 @@ export default function Article() {
       <h2>Chair applications</h2>
       <p>
         Chair applications open on <strong>Monday, November 30, 2026</strong>,
-        with a deadline of <strong>December 18, 2026</strong>. Applications are
+        with a deadline of <strong>December 27, 2026</strong>. Applications are
         reviewed on a rolling basis, so we encourage you to apply early through{" "}
         <a href={platformUrl}>My BISZMUN</a>.
       </p>

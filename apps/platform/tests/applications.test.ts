@@ -165,7 +165,7 @@ test("availability uses Unix seconds, includes opening time and excludes closing
   assert.equal(availableApplications([form], settings, form.open * 1000).length, 1);
   assert.equal(availableApplications([form], settings, form.close * 1000 - 1).length, 1);
   assert.equal(availableApplications([form], settings, form.close * 1000).length, 0);
-  assert.deepEqual(availableApplications(forms.reverse(), settings, Date.parse("2026-11-30T00:00:00+08:00")).map(f => f.id), [FORM_ONE_ID, CHAIR_FORM_ID]);
+  assert.deepEqual(availableApplications(forms.reverse(), settings, Date.parse("2026-11-30T00:00:00+08:00")).map(f => f.id), [CHAIR_FORM_ID, FORM_ONE_ID]);
   assert.throws(() => availableApplications([{ ...form, type: "unknown" as never }], settings), /Unknown form type/);
 });
 
@@ -330,10 +330,10 @@ test("deadlines keep English formatting and use the local timezone, including da
   const original = process.env.TZ;
   const forms = createDemoForms();
   const cases = [
-    ["UTC", forms[FORM_ONE_ID].close, "December 15, 2026", "3:59 PM", "UTC"],
-    ["Asia/Shanghai", forms[FORM_ONE_ID].close, "December 15, 2026", "11:59 PM", "GMT+8"],
-    ["America/New_York", forms[FORM_ONE_ID].close, "December 15, 2026", "10:59 AM", "EST"],
-    ["Pacific/Kiritimati", forms[CHAIR_FORM_ID].close, "January 1, 2027", "5:59 AM", "GMT+14"],
+    ["UTC", forms[FORM_ONE_ID].close, "December 27, 2026", "3:59 PM", "UTC"],
+    ["Asia/Shanghai", forms[FORM_ONE_ID].close, "December 27, 2026", "11:59 PM", "GMT+8"],
+    ["America/New_York", forms[FORM_ONE_ID].close, "December 27, 2026", "10:59 AM", "EST"],
+    ["Pacific/Kiritimati", forms[CHAIR_FORM_ID].close, "December 28, 2026", "5:59 AM", "GMT+14"],
     ["America/New_York", Date.parse("2026-07-01T00:00:00Z") / 1000, "June 30, 2026", "8:00 PM", "EDT"],
   ] as const;
   try {
